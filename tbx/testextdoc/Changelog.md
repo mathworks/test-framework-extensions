@@ -1,5 +1,8 @@
 # Release notes
 
+## Version 1.0.8
+* Name change to `Test_Framework_Extensions` from lowercase
+
 ## Version 1.0.7
 
 * Added `FailOnSpecificWarningsPlugin`
