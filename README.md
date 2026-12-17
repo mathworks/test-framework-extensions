@@ -58,9 +58,10 @@ The installed toolbox requires MATLAB R2023b or a later release.
 ### Building from Source
 
 Opening the TOML project and building from source requires MATLAB R2026b or
-a later release. From the repository root, open the project with
+a later release. Install [MATLAB DocMaker](https://github.com/mathworks/docmaker)
+version 0.8.0 or later before running the build tasks.
+From the repository root, open the project with
 `openProject("matlab.toml")`, then run `buildtool check` or `buildtool package`.
-Running the build tasks requires [MATLAB DocMaker](https://github.com/mathworks/docmaker).
 Packaging runs the tests and builds the documentation, also requiring
 Simulink and Parallel Computing Toolbox.
 
