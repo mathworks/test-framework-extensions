@@ -1,61 +1,89 @@
 classdef tNotifiesPropertyEvent < matlab.unittest.TestCase
+    %TNOTIFIESPROPERTYEVENT Tests for NotifiesPropertyEvent.
 
-    methods (Test)
+    % Copyright 2026 The MathWorks, Inc.
 
-        function tEventNotified(this)
+    methods ( Test )
+
+        function tEventNotified( testCase )
 
             % Define function to call
             d = DummyEventClass();
             fcn = @setP;
 
-            function setP
-                d.P = 1;
-            end
+            function setP()
 
-            % Check that the event was notified            
-            notifEvt = NotifiesPropertyEvent(d, "P", "PostSet");
-            this.verifyThat(fcn,notifEvt)
+                d.P = 1;
+
+            end % setP
+
+            % Check that the event was notified
+            notifEvt = NotifiesPropertyEvent( d, "P", "PostSet" );
+            testCase.verifyThat( fcn, notifEvt )
 
             % Check running it a second time doesn't cause issues
-            this.verifyThat(fcn,notifEvt)
+            testCase.verifyThat( fcn, notifEvt )
 
             % Check the diagnostic
-            diag = notifEvt.getDiagnosticFor(fcn).DiagnosticText;
-            expt = 'Event PostSet for property P was notified by tNotifiesPropertyEvent.tEventNotified/setP.';
-            this.verifyEqual(diag,expt)
+            diag = notifEvt.getDiagnosticFor( fcn ).DiagnosticText;
+            expt = "Event PostSet for property P was " + ...
+                "notified by tNotifiesPropertyEvent.tEventNotified/setP.";
+            testCase.verifyThat( diag, IsEquivalentText( expt ) )
 
             % Test the same event with a different function
             fcn2 = @setP2;
-            
-            function setP2
+
+            function setP2()
+
                 d.P = 2;
-            end
 
-            this.verifyThat(fcn2,notifEvt)
+            end % setP2
 
-        end
+            testCase.verifyThat( fcn2, notifEvt )
 
-        function tEventNotNotified(this)
+        end % tEventNotified
+
+        function tEventNotNotified( testCase )
 
             % Define function to call
             d = DummyEventClass();
             fcn = @setQ;
 
-            function setQ
-                d.Q = 1;
-            end
+            function setQ()
 
-            % Check that the event was not notified            
-            notNotifEvt = ~NotifiesPropertyEvent(d, "P", "PostSet");
-            this.verifyThat(fcn,notNotifEvt)
+                d.Q = 1;
+
+            end % setQ
+
+            % Check that the event was not notified
+            notNotifEvt = ~NotifiesPropertyEvent( d, "P", "PostSet" );
+            testCase.verifyThat( fcn, notNotifEvt )
 
             % Check the diagnostic
-            diag = notNotifEvt.getDiagnosticFor(fcn).DiagnosticText;
-            expt = 'Event PostSet for property P was not notified by tNotifiesPropertyEvent.tEventNotNotified/setQ.';
-            this.verifyEqual(diag,expt)
+            diag = notNotifEvt.getDiagnosticFor( fcn ).DiagnosticText;
+            expt = "Event PostSet for property P was " + ...
+                "not notified by " + ...
+                "tNotifiesPropertyEvent.tEventNotNotified/setQ.";
+            testCase.verifyThat( diag, IsEquivalentText( expt ) )
 
-        end
+        end % tEventNotNotified
 
-    end
+        function tListenerIsRemovedAfterEvaluation( testCase )
 
-end
+            source = DummyEventClass();
+            constraint = NotifiesPropertyEvent( source, "P", "PostSet" );
+            testCase.verifyTrue( constraint.satisfiedBy( @setProperty ) )
+            delete( constraint )
+            testCase.verifyWarningFree( @setProperty )
+
+            function setProperty()
+
+                source.P = 1;
+
+            end % setProperty
+
+        end % tListenerIsRemovedAfterEvaluation
+
+    end % methods ( Test )
+
+end % classdef

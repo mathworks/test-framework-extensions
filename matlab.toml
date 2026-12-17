@@ -1,0 +1,61 @@
+name = "Test Framework Extensions"
+
+[dependencies]
+MATLABDocMaker = {version = ">=0.8.0", id = "ae82d5d2-45be-4fc5-a01b-70d8bb905ca2"}
+
+[folders]
+path = [
+    ".",
+    "tbx",
+    "tbx/testext",
+    "tbx/testext/constraints",
+    "tbx/testext/fixtures",
+    "tbx/testext/plugins",
+    "tbx/testextdoc",
+    "tests",
+    "tests/constraints",
+    "tests/fixtures",
+    "tests/plugins",
+]
+test = [
+    "tests/constraints",
+    "tests/fixtures",
+    "tests/plugins",
+]
+
+[project.labels.Classification]
+Test = [
+    "tests/constraints/t*.m",
+    "tests/fixtures/t*.m",
+    "tests/plugins/t*.m",
+    "tests/testresources/failOnSpecificWarningsPlugin/scenarioTests/tMethodSetupWarning.m",
+    "tests/testresources/failOnSpecificWarningsPlugin/scenarioTests/tMethodTeardownWarning.m",
+    "tests/testresources/failOnSpecificWarningsPlugin/scenarioTests/tSharedTeardownWarning.m",
+]
+
+[[package]]
+name = "Test_Framework_Extensions"
+version = "1.0.9"
+id = "609722db-8fd7-4bbd-b440-c413f25e08c0"
+display-name = "Test Framework Extensions"
+summary = "Custom constraints, fixtures, and plugins for writing MATLAB unit tests"
+description = "Test Framework Extensions provides a number of utilities (custom constraints, fixtures, and plugins) to aid the testing of MATLAB code."
+output-file-name = "Test_Framework_Extensions.mltbx"
+output-folder = "./releases"
+use-license-bsd = true
+release-compatibility = ">=23.2.*"
+supported-platforms = ["windows", "linux", "macos", "matlabonline"]
+product-dependencies = ["MATLAB"]
+package-root = "./tbx"
+folders.path = [
+    "tbx",
+    "tbx/testext",
+    "tbx/testext/constraints",
+    "tbx/testext/fixtures",
+    "tbx/testext/plugins",
+    "tbx/testextdoc",
+]
+provider.name = "Tim Johns, Ken Deeley"
+provider.email = "kdeeley@mathworks.com"
+provider.organization = "MathWorks"
+provider.url = "https://github.com/mathworks/test-framework-extensions"

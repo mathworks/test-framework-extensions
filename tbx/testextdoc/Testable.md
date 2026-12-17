@@ -27,7 +27,7 @@ classdef tMyButton < Testable
 
             btn = uibutton( fig, ...
                 "Text", "Run", ...
-                "ButtonPushedFcn", @(~,~) onPress() );
+                "ButtonPushedFcn", @( ~, ~ ) onPress() );
 
             testCase.press( btn )
 
@@ -35,13 +35,13 @@ classdef tMyButton < Testable
 
             function onPress()
                 clicked = true;
-            end
+            end % onPress
 
-        end
+        end % tPressButton
 
-    end
+    end % methods ( Test )
 
-end
+end % classdef
 ```
 
 ## Notes
@@ -63,18 +63,18 @@ classdef MyView < matlab.ui.componentcontainer.ComponentContainer
     properties ( GetAccess = ?Testable, SetAccess = private )
         Button(:, 1) matlab.ui.control.Button {mustBeScalarOrEmpty}
         Grid(:, 1) matlab.ui.container.GridLayout {mustBeScalarOrEmpty}
-    end
+    end % properties ( GetAccess = ?Testable, SetAccess = private )
 
     methods ( Access = protected )
 
         function setup( obj )
             obj.Grid = uigridlayout( obj, [1 1] );
             obj.Button = uibutton( obj.Grid, "Text", "Run" );
-        end
+        end % setup
 
-    end
+    end % methods ( Access = protected )
 
-end
+end % classdef
 ```
 
 This pattern lets UI tests inspect or interact with internal handles

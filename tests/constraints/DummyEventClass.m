@@ -1,29 +1,32 @@
 classdef DummyEventClass < handle
+    %DUMMYEVENTCLASS Test helper class.
 
-    properties (SetObservable)
-        P
-        Q
-    end
-    
-    events (NotifyAccess = private)
+    % Copyright 2026 The MathWorks, Inc.
+
+    properties ( SetObservable )
+        P(1, 1) double = 0
+        Q(1, 1) double = 0
+    end % properties ( SetObservable )
+
+    events ( NotifyAccess = private )
         TestEvent
         TestEvent2
-    end
-    
+    end % events ( NotifyAccess = private )
+
     methods
-        
-        function notifyTestEvent(this)
-            
-            this.notify("TestEvent")
-            
-        end
-        
-        function notifyTestEventAgain(this)
-            
-            this.notify("TestEvent")
-            
-        end
-        
-    end
-    
-end
+
+        function notifyTestEvent( testCase )
+
+            testCase.notify( "TestEvent" )
+
+        end % notifyTestEvent
+
+        function notifyTestEventAgain( testCase )
+
+            testCase.notify( "TestEvent" )
+
+        end % notifyTestEventAgain
+
+    end % methods
+
+end % classdef

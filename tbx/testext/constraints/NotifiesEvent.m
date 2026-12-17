@@ -15,10 +15,11 @@ classdef NotifiesEvent < matlab.unittest.constraints.Constraint & handle
         % Logical flag for the constraint being negated.
         Negated(1, 1) logical = false()
         % Flag indicating whether the test has passed.
-        TestPassed(1, :) logical = logical.empty( 1, 0 )
+        TestPassed(1, :) logical = logical.empty(1, 0)
         % Function that has been evaluated.
         EvaluatedFunction(1, :) function_handle {mustBeScalarOrEmpty} = ...
-            function_handle.empty( 1, 0 )
+            function_handle.empty(1, 0)
+
     end % properties ( Access = private )
 
     methods
@@ -35,31 +36,30 @@ classdef NotifiesEvent < matlab.unittest.constraints.Constraint & handle
             obj.EventSource = source;
             obj.EventName = eventName;
 
-        end % constructor
+        end % NotifiesEvent
 
-        function tf = satisfiedBy( constraint, fcnToCall )
+        function tf = satisfiedBy( obj, fcnToCall )
 
-            if ~constraint.Negated
-                tf = constraint.evaluateConstraint( fcnToCall );
+            if ~obj.Negated
+                tf = obj.evaluateConstraint( fcnToCall );
             else
-                tf = ~constraint.evaluateConstraint( fcnToCall );
+                tf = ~obj.evaluateConstraint( fcnToCall );
             end % if
 
         end % satisfiedBy
 
-        function diag = getDiagnosticFor( constraint, fcn )
+        function diag = getDiagnosticFor( obj, fcn )
 
-            if ~constraint.Negated
+            if ~obj.Negated
 
-                constraint.evaluateConstraint( fcn );
-                fcnName = func2str( constraint.EvaluatedFunction );
+                obj.evaluateConstraint( fcn );
+                fcnName = func2str( obj.EvaluatedFunction );
 
-                if constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
+                if obj.TestPassed
+                    str = "Event " + obj.EventName + ...
                         " was notified by " + fcnName + ".";
-                elseif ~constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
-                        " for property " + constraint.PropertyName + ...
+                elseif ~obj.TestPassed
+                    str = "Event " + obj.EventName + ...
                         " was not notified by " + fcnName + ".";
                 else
                     str = "The test has not been run yet";
@@ -69,34 +69,34 @@ classdef NotifiesEvent < matlab.unittest.constraints.Constraint & handle
 
             else
 
-                diag = getNegativeDiagnosticFor( constraint, fcn );
+                diag = getNegativeDiagnosticFor( obj, fcn );
 
             end % if
 
         end % getDiagnosticFor
 
-        function constraint = not( constraint )
+        function obj = not( obj )
 
-            constraint.Negated = ~constraint.Negated;
+            obj.Negated = ~obj.Negated;
 
-        end % not (~)
+        end % not
 
     end % methods
 
     methods ( Access = protected )
 
-        function diag = getNegativeDiagnosticFor( constraint, fcn )
+        function diag = getNegativeDiagnosticFor( obj, fcn )
 
-            if constraint.Negated
+            if obj.Negated
 
-                constraint.evaluateConstraint( fcn );
-                fcnName = func2str( constraint.EvaluatedFunction );
+                obj.evaluateConstraint( fcn );
+                fcnName = func2str( obj.EvaluatedFunction );
 
-                if ~constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
+                if ~obj.TestPassed
+                    str = "Event " + obj.EventName + ...
                         " was not notified by " + fcnName + ".";
-                elseif constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
+                elseif obj.TestPassed
+                    str = "Event " + obj.EventName + ...
                         " was notified by " + fcnName + ".";
                 else
                     str = "The test has not been run yet.";
@@ -106,19 +106,19 @@ classdef NotifiesEvent < matlab.unittest.constraints.Constraint & handle
 
             else
 
-                diag = getDiagnosticFor( constraint, fcn );
+                diag = getDiagnosticFor( obj, fcn );
 
             end % if
 
         end % getNegativeDiagnosticFor
 
-        function tf = evaluateConstraint( constraint, fcnToCall )
+        function tf = evaluateConstraint( obj, fcnToCall )
 
             % If the function has already been evaluated with this function
             % handle, don't re-evaluate.
-            if ~isempty( constraint.EvaluatedFunction ) && ...
-                    isequal( constraint.EvaluatedFunction, fcnToCall )
-                tf = constraint.TestPassed;
+            if ~isempty( obj.EvaluatedFunction ) && ...
+                isequal( obj.EvaluatedFunction, fcnToCall )
+                tf = obj.TestPassed;
                 return
             end % if
 
@@ -126,15 +126,16 @@ classdef NotifiesEvent < matlab.unittest.constraints.Constraint & handle
             tf = false;
 
             % Add a listener to the event source for the desired event.
-            listener( constraint.EventSource, constraint.EventName, ...
+            eventListener = listener( obj.EventSource, obj.EventName, ...
                 @onEventReceived );
+            listenerCleanup = onCleanup( @() delete( eventListener ) );
 
             % Run the function.
             fcnToCall();
 
             % Store the function.
-            constraint.EvaluatedFunction = fcnToCall;
-            constraint.TestPassed = tf;
+            obj.EvaluatedFunction = fcnToCall;
+            obj.TestPassed = tf;
 
             function onEventReceived( ~, ~ )
 

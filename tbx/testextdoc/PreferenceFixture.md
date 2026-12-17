@@ -4,7 +4,7 @@ A custom MATLAB unit test fixture for overriding a MATLAB preference or preferen
 
 ## Overview
 
-`PreferenceFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture.html) designed to temporarily set a MATLAB preference or preference group for the duration of a unit test. It automatically restores the original value (or removes the preference/group if it did not exist) during teardown, ensuring tests do not affect the user's environment.
+`PreferenceFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture-class.html) designed to temporarily set a MATLAB preference or preference group for the duration of a unit test. It automatically restores the original value (or removes the preference/group if it did not exist) during teardown, ensuring tests do not affect the user's environment.
 
 ## Properties
 
@@ -18,7 +18,9 @@ A custom MATLAB unit test fixture for overriding a MATLAB preference or preferen
 ## Constructor
 
 ### `PreferenceFixture(group)`
+
 ### `PreferenceFixture(group, name)`
+
 ### `PreferenceFixture(group, name, value)`
 
 - **Description**: Constructs the fixture for a specific preference group, optionally for a specific preference and value.
@@ -29,36 +31,36 @@ A custom MATLAB unit test fixture for overriding a MATLAB preference or preferen
 
 ```matlab
 % Override an entire preference group (no preference name or value)
-fixture = PreferenceFixture("MyToolbox");
+fixture = PreferenceFixture( "MyToolbox" );
 
 % Override a specific preference within a group
-fixture = PreferenceFixture("MyToolbox", "ShowTips");
+fixture = PreferenceFixture( "MyToolbox", "ShowTips" );
 
 % Override a specific preference and set it to a value
-fixture = PreferenceFixture("MyToolbox", "ShowTips", false); 
+fixture = PreferenceFixture( "MyToolbox", "ShowTips", false );
 ```
 
 ## Example
 
-```matlab
-classdef MyPreferenceTest < matlab.unittest.TestCase
+```text
+classdef tMyPreference < matlab.unittest.TestCase
 
-    methods( Test )
+    methods ( Test )
 
         function tPreference( testCase )
-            
+
             % Add the fixture to the test - sets ShowTips to false
-            fix = PreferenceFixture("MyToolbox", "ShowTips", false);
-            testCase.applyFixture(fix);
-            
+            fix = PreferenceFixture( "MyToolbox", "ShowTips", false );
+            testCase.applyFixture( fix );
+
             % Test code that depends on the preference
-            testCase.verifyFalse(getpref("MyToolbox", "ShowTips"))
+            testCase.verifyFalse( getpref( "MyToolbox", "ShowTips" ) )
 
-        end
+        end % tPreference
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
 
 ## Fixture Lifecycle
@@ -66,14 +68,15 @@ end
 - **Setup**:
   - If overriding a group, stores the existing group structure (if present).
   - If overriding a specific preference, stores its value (if present).
-  - Sets the specified value (if provided).
+  - For a named preference, sets the specified value, or `[]` when omitted.
+  - For a whole group, preserves its contents during setup.
 - **Teardown**:
-  - Restores the original value or group structure.
+  - Restores the original value or the complete group structure, removing preferences added while the group fixture was active.
   - Removes the preference or group if it did not exist prior to the test.
 
 ## Compatibility
 
-Two `PreferenceFixture` instances are considered compatible if they reference the same group, preference name, and original value.
+Two `PreferenceFixture` instances are considered compatible if they reference the same group, preference name, and requested override value.
 
 ## See Also
 

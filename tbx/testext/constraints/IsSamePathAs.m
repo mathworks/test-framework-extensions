@@ -1,70 +1,82 @@
 classdef IsSamePathAs < matlab.unittest.constraints.BooleanConstraint
+    %ISSAMEPATHAS Compare paths with normalized separators and case.
 
     % Copyright 2026 The MathWorks, Inc.
-    
-    properties (SetAccess=immutable)
-        ExpectedPath (1,1) string
-    end
-    
-    methods
-        
-        function this = IsSamePathAs(expected)
-            
-            this.ExpectedPath = expected;
-            
-        end
-        
-        function tf = satisfiedBy(this,actual)
 
-            actual = normalizePath(actual);
-            expected = normalizePath(this.ExpectedPath);
+    properties ( SetAccess = immutable )
+        ExpectedPath(1, 1) string
+    end % properties ( SetAccess = immutable )
+
+    methods
+
+        function obj = IsSamePathAs( expected )
+
+            arguments ( Input )
+                expected(1, 1) string
+            end % arguments ( Input )
+
+            obj.ExpectedPath = expected;
+
+        end % IsSamePathAs
+
+        function tf = satisfiedBy( obj, actual )
+
+            actual = normalizePath( actual );
+            expected = normalizePath( obj.ExpectedPath );
 
             % Windows is case insensitive, other platforms are not
             if ispc
-                tf = strcmpi(actual,expected);
+                tf = strcmpi( actual, expected );
             else
-                tf = strcmp(actual,expected);
-            end
+                tf = strcmp( actual, expected );
+            end % if
 
-        end
-        
-        function s = getDiagnosticFor(this,actual)
-            
-            import matlab.automation.diagnostics.StringDiagnostic
-            
-            if this.satisfiedBy(actual)
-                s = StringDiagnostic("IsSamePathAs passed.");
+        end % satisfiedBy
+
+        function s = getDiagnosticFor( obj, actual )
+
+            import matlab.unittest.diagnostics.StringDiagnostic
+
+            if obj.satisfiedBy( actual )
+                s = StringDiagnostic( "IsSamePathAs passed." );
             else
-                s = StringDiagnostic("IsSamePathAs failed."+newline+"Actual value: "+actual+newline+"Expected value: "+this.ExpectedPath);
-            end
-            
-        end
-        
-    end
-    
-    methods (Access=protected)
-        
-        function s = getNegativeDiagnosticFor(this,actual)
-            
-            import matlab.automation.diagnostics.StringDiagnostic
-            
-            if this.satisfiedBy(actual)
-                s = StringDiagnostic("IsSamePathAs failed. Both values were equivalent to " + actual);
+                s = StringDiagnostic( "IsSamePathAs failed." + ...
+                    newline() + "Actual value: " + string( actual ) + ...
+                    newline() + "Expected value: " + obj.ExpectedPath );
+            end % if
+
+        end % getDiagnosticFor
+
+    end % methods
+
+    methods ( Access = protected )
+
+        function s = getNegativeDiagnosticFor( obj, actual )
+
+            import matlab.unittest.diagnostics.StringDiagnostic
+
+            if obj.satisfiedBy( actual )
+                s = StringDiagnostic( "Negated IsSamePathAs failed. " + ...
+                    "Both values were equivalent to " + string( actual ) );
             else
-                s = StringDiagnostic("IsSamePathAs passed.");
-            end
-            
-        end
-        
-    end
+                s = StringDiagnostic( "Negated IsSamePathAs passed." );
+            end % if
 
-end
+        end % getNegativeDiagnosticFor
 
-function p = normalizePath(p)
-% Normalize path separators and strip trailing separators
+    end % methods ( Access = protected )
 
-p = string(p);
-p = replace(p, "\", "/");
-p = strip(p, "right", "/");
+end % classdef
 
-end
+function p = normalizePath( p )
+%NORMALIZEPATH Normalize separators and strip trailing separators.
+
+arguments ( Input )
+    p(1, 1) string
+end % arguments ( Input )
+
+p = string( p );
+p = replace( p, "\", "/" );
+p = strip( p, "right", "/" );
+
+end % normalizePath

@@ -12,7 +12,7 @@ classdef FigureFixture < matlab.unittest.fixtures.Fixture
 
     methods
 
-        function fixture = FigureFixture( namedArgs )
+        function obj = FigureFixture( namedArgs )
             %FIGUREFIXTURE Construct the FigureFixture, given optional
             %figure name-value pair arguments.
 
@@ -21,21 +21,21 @@ classdef FigureFixture < matlab.unittest.fixtures.Fixture
             end % arguments ( Input )
 
             % Record the figure creation arguments.
-            fixture.FigureArguments = namedArgs;
+            obj.FigureArguments = namedArgs;
 
             % Add descriptions.
-            fixture.SetupDescription = "Create a new uifigure.";
-            fixture.TeardownDescription = "Delete the uifigure.";
+            obj.SetupDescription = "Create a new uifigure.";
+            obj.TeardownDescription = "Delete the uifigure.";
 
-        end % constructor
+        end % FigureFixture
 
-        function setup( fixture )
+        function setup( obj )
 
             % Create a new figure.
-            fixture.Figure = uifigure( fixture.FigureArguments );
+            obj.Figure = uifigure( obj.FigureArguments );
 
             % Define the teardown action.
-            fixture.addTeardown( @() delete( fixture.Figure ) )
+            obj.addTeardown( @delete, obj.Figure )
 
         end % setup
 
@@ -43,9 +43,9 @@ classdef FigureFixture < matlab.unittest.fixtures.Fixture
 
     methods ( Access = protected )
 
-        function tf = isCompatible( fixture1, fixture2 )
+        function tf = isCompatible( obj, otherObj )
 
-            tf = fixture1.Figure == fixture2.Figure;
+            tf = obj.Figure == otherObj.Figure;
 
         end % isCompatible
 

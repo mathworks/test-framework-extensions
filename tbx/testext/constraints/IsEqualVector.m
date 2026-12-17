@@ -3,114 +3,116 @@ classdef IsEqualVector < matlab.unittest.constraints.BooleanConstraint
     %equal to an expected vector, up to orientation.
 
     % Copyright 2026 The MathWorks, Inc.
-    
+
     properties ( SetAccess = private )
         % Test vector with the expected value.
-        VectorWithExpectedValue
+        VectorWithExpectedValue(:, 1)
         % Absolute tolerance value.
-        AbsoluteTolerance
+        AbsoluteTolerance(1, 1) ...
+            matlab.unittest.constraints.AbsoluteTolerance = 0
         % Relative tolerance value.
-        RelativeTolerance
+        RelativeTolerance(1, 1) ...
+            matlab.unittest.constraints.RelativeTolerance = 0
     end % properties ( SetAccess = private )
-    
+
     methods
-        
-        function constraint = IsEqualVector( vector, opts )
-            
+
+        function obj = IsEqualVector( vector, namedArgs )
+
             % Check and assign the constructor input arguments.
-            arguments
+            arguments ( Input )
                 % The test value (a vector).
                 vector(:, 1) = NaN
-                % Absolute tolerance used for comparison with the actual 
+                % Absolute tolerance used for comparison with the actual
                 % value.
-                opts.AbsTol(1, 1) ...
+                namedArgs.AbsTol(1, 1) ...
                     matlab.unittest.constraints.AbsoluteTolerance = 0
                 % Relative tolerance used for comparison with the actual
                 % value.
-                opts.RelTol(1, 1) ...
+                namedArgs.RelTol(1, 1) ...
                     matlab.unittest.constraints.RelativeTolerance = 0
-            end % arguments
-            
-            constraint.VectorWithExpectedValue = vector;
-            constraint.AbsoluteTolerance = opts.AbsTol;
-            constraint.RelativeTolerance = opts.RelTol;
-            
-        end % constructor
-        
-        function tf = satisfiedBy( constraint, actual )
-            
-            tf = constraint.vectorMatchesExpected( actual );
-            
+            end % arguments ( Input )
+
+            obj.VectorWithExpectedValue = vector;
+            obj.AbsoluteTolerance = namedArgs.AbsTol;
+            obj.RelativeTolerance = namedArgs.RelTol;
+
+        end % IsEqualVector
+
+        function tf = satisfiedBy( obj, actual )
+
+            tf = obj.isVectorMatchingExpected( actual );
+
         end % satisfiedBy
-        
-        function diag = getDiagnosticFor( constraint, actual )
-            
+
+        function diag = getDiagnosticFor( obj, actual )
+
             % Format a string diagnostic for the constraint.
             import matlab.unittest.diagnostics.StringDiagnostic
-            
-            if constraint.vectorMatchesExpected( actual )
-                
+
+            if obj.isVectorMatchingExpected( actual )
+
                 diag = StringDiagnostic( "IsEqualVector passed." );
-                
+
             else
-                
+
                 diag = StringDiagnostic( sprintf( ...
                     "IsEqualVector failed.\nActual value: " + ...
                     "[%s]\nExpected value: [%s]", ...
                     num2str( actual(:).' ), ...
-                    num2str( constraint.VectorWithExpectedValue(:).' ) ) );
-                
+                    num2str( obj.VectorWithExpectedValue(:).' ) ) );
+
             end % if
-            
+
         end % getDiagnosticFor
-        
+
     end % methods
-    
+
     methods ( Access = protected )
-        
-        function diag = getNegativeDiagnosticFor( constraint, actual )
-            
+
+        function diag = getNegativeDiagnosticFor( obj, actual )
+
             % Format a negative string diagnostic for the constraint.
             import matlab.unittest.diagnostics.StringDiagnostic
-            
-            if constraint.vectorMatchesExpected( actual )
-                
+
+            if obj.isVectorMatchingExpected( actual )
+
                 diag = StringDiagnostic( sprintf( ...
                     "Negated IsEqualVector failed.\nActual and " + ...
                     "expected values were the same but should not" + ...
                     " have been." ) );
-                
+
             else
-                
+
                 diag = StringDiagnostic( "Negated IsEqualVector passed." );
-                
+
             end % if
-            
+
         end % getNegativeDiagnosticFor
-        
+
     end % methods ( Access = protected )
-    
+
     methods ( Access = private )
-        
-        function tf = vectorMatchesExpected( constraint, actual )
-            
+
+        function tf = isVectorMatchingExpected( obj, actual )
+
             % Is the provided value a vector?
-            sz = size( actual );
-            assert( nnz( sz == 1 ) >= length( sz ) - 1, ...
+            assert( isvector( actual ) || isempty( actual ), ...
+                "IsEqualVector:ActualNotVector", ...
                 "The provided value is not a vector." )
-            
+
             % Create an IsEqualTo constraint with the given tolerance.
             import matlab.unittest.constraints.*
-            iseqto = IsEqualTo( constraint.VectorWithExpectedValue, ...
-                "Within", constraint.AbsoluteTolerance | ...
-                constraint.RelativeTolerance );
-            
+            iseqto = IsEqualTo( obj.VectorWithExpectedValue, ...
+                "Within", obj.AbsoluteTolerance | ...
+                obj.RelativeTolerance );
+
             % Does the actual value satisfy the constraint, when converted
             % to a column?
             tf = iseqto.satisfiedBy( actual(:) );
-            
-        end % vectorMatchesExpected
-        
+
+        end % isVectorMatchingExpected
+
     end % methods ( Access = private )
-    
+
 end % classdef

@@ -1,38 +1,41 @@
 classdef tSimulinkModelFixture < matlab.unittest.TestCase
+    %TSIMULINKMODELFIXTURE Tests for SimulinkModelFixture.
 
-    properties (Access = private)
-        ModelName (1,1) string = "testModel"
-    end
+    % Copyright 2026 The MathWorks, Inc.
 
-    methods (Test)
+    properties ( Access = private )
+        ModelName(1, 1) string = "testModel"
+    end % properties ( Access = private )
 
-        function fixtureWorks(this)
+    methods ( Test )
 
-            p = fullfile(testroot(),"testresources","slmodelfixture");
-            pfx = matlab.unittest.fixtures.PathFixture(p);
-            this.applyFixture(pfx);
+        function tFixtureWorks( testCase )
 
-            this.assertFalse(bdIsLoaded(this.ModelName))
+            p = fullfile( testroot(), "testresources", "slmodelfixture" );
+            pfx = matlab.unittest.fixtures.PathFixture( p );
+            testCase.applyFixture( pfx );
 
-            fx = SimulinkModelFixture(this.ModelName);
-            this.applyFixture(fx);
+            testCase.assertFalse( bdIsLoaded( testCase.ModelName ) )
 
-            this.verifyTrue(bdIsLoaded(this.ModelName))
+            fx = SimulinkModelFixture( testCase.ModelName );
+            testCase.applyFixture( fx );
 
-        end
+            testCase.verifyTrue( bdIsLoaded( testCase.ModelName ) )
 
-    end
+        end % tFixtureWorks
 
-    methods (TestClassTeardown)
+    end % methods ( Test )
 
-        function verifyModelNotLoaded(this)
+    methods ( TestClassTeardown )
+
+        function verifyModelNotLoaded( testCase )
 
             % Do verification here as fixture teardown doesn't get
             % triggered until test method exit.
-            this.verifyFalse(bdIsLoaded(this.ModelName))
+            testCase.verifyFalse( bdIsLoaded( testCase.ModelName ) )
 
-        end
+        end % verifyModelNotLoaded
 
-    end
+    end % methods ( TestClassTeardown )
 
-end
+end % classdef

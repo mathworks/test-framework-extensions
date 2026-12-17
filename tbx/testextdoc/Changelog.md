@@ -1,6 +1,18 @@
 # Release notes
 
+## Version 1.0.9
+
+* Converted the MATLAB project and packaging metadata to `matlab.toml`.
+* Updated CI with additional MATLAB releases and gated releases on tests.
+* Updated build checks, impacted tests, and test and coverage reports.
+* Corrected project labels to identify the main test suite.
+* Updated installation links and documented source-build requirements.
+* Standardized code and test formatting and corrected documentation.
+* Fixed constraint diagnostics, event-listener cleanup, vector matching,
+  and preference restoration, with additional regression tests.
+
 ## Version 1.0.8
+
 * Name change to `Test_Framework_Extensions` from lowercase
 
 ## Version 1.0.7

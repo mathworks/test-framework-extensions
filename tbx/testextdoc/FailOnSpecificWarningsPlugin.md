@@ -21,30 +21,31 @@ A custom MATLAB unit test plugin that fails tests when selected warning identifi
   - `identifiers` (text): Warning identifier or vector of warning identifiers to fail on.
 
 ```matlab
-plugin = FailOnSpecificWarningsPlugin("myComponent:DeprecatedWorkflow");
-plugin = FailOnSpecificWarningsPlugin([
-    "myComponent:DeprecatedWorkflow"
-    "myComponent:SlowFallback"
-]);
+plugin = FailOnSpecificWarningsPlugin( "myComponent:DeprecatedWorkflow" );
+plugin = FailOnSpecificWarningsPlugin( [
+"myComponent:DeprecatedWorkflow"
+"myComponent:SlowFallback"
+] );
 ```
 
 ## Example
 
-```matlab
+```text
 import matlab.unittest.TestRunner
 
-suite = testsuite("myTestClass");
+suite = testsuite( "myTestClass" );
 runner = TestRunner.withTextOutput;
-runner.addPlugin(FailOnSpecificWarningsPlugin("myCode:UnexpectedWarning"));
+runner.addPlugin( FailOnSpecificWarningsPlugin( ...
+    "myCode:UnexpectedWarning" ) );
 
-results = runner.run(suite);
+results = runner.run( suite );
 ```
 
 ## Plugin Behavior
 
 - **Fails a test if**:
   A warning with one of the configured identifiers is issued during test method setup, test method execution, test method teardown, test class setup, test class teardown, shared fixture setup, or shared fixture teardown.
-- **Allows a test to pass if**:
+- **Does not fail a test for warnings if**:
   No configured warning is issued, a warning has a different identifier, or the configured warning is expected with `verifyWarning`.
 
 ## See Also

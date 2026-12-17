@@ -1,71 +1,74 @@
 classdef tIsEquivalentText < matlab.unittest.TestCase
+    %TISEQUIVALENTTEXT Tests for IsEquivalentText.
 
-    methods (Test)
+    % Copyright 2026 The MathWorks, Inc.
 
-        function tIdenticalStrings(testCase)
+    methods ( Test )
+
+        function tIdenticalStrings( testCase )
 
             expVal = ["foo", "bar"];
             actVal = ["foo", "bar"];
-            testCase.verifyThat(actVal, IsEquivalentText(expVal))
+            testCase.verifyThat( actVal, IsEquivalentText( expVal ) )
 
-        end
+        end % tIdenticalStrings
 
-        function tDifferentStrings(testCase)
+        function tDifferentStrings( testCase )
 
             expVal = ["foo", "bar"];
             actVal = ["foo", "baz"];
-            testCase.verifyThat(actVal, ~IsEquivalentText(expVal))
+            testCase.verifyThat( actVal, ~IsEquivalentText( expVal ) )
 
-        end
+        end % tDifferentStrings
 
-        function tOrientationIgnored(testCase)
+        function tOrientationIgnored( testCase )
 
             expVal = ["foo", "bar"];
             actVal = ["foo"; "bar"]; % column vector
-            testCase.verifyThat(actVal, IsEquivalentText(expVal))
+            testCase.verifyThat( actVal, IsEquivalentText( expVal ) )
 
-        end
+        end % tOrientationIgnored
 
-        function tCellstrInput(testCase)
+        function tCellstrInput( testCase )
 
             expVal = ["foo", "bar"];
             actVal = {'foo', 'bar'}; % cellstr
-            testCase.verifyThat(actVal, IsEquivalentText(expVal))
+            testCase.verifyThat( actVal, IsEquivalentText( expVal ) )
 
-        end
+        end % tCellstrInput
 
-        function tCharArrayInput(testCase)
+        function tCharArrayInput( testCase )
 
             expVal = ["foo", "bar"];
-            actVal = char('foo', 'bar'); % 2x3 char array
-            testCase.verifyThat(actVal, IsEquivalentText(expVal))
+            actVal = char( 'foo', 'bar' ); % 2x3 char array
+            testCase.verifyThat( actVal, IsEquivalentText( expVal ) )
 
-        end
+        end % tCharArrayInput
 
-        function tSizeMismatch(testCase)
+        function tSizeMismatch( testCase )
 
             expVal = ["foo", "bar"];
             actVal = ["foo", "bar", "baz"];
-            testCase.verifyThat(actVal, ~IsEquivalentText(expVal))
+            testCase.verifyThat( actVal, ~IsEquivalentText( expVal ) )
 
-        end
+        end % tSizeMismatch
 
-        function tOrderMatters(testCase)
+        function tOrderMatters( testCase )
 
             expVal = ["foo", "bar"];
             actVal = ["bar", "foo"];
-            testCase.verifyThat(actVal, ~IsEquivalentText(expVal))
+            testCase.verifyThat( actVal, ~IsEquivalentText( expVal ) )
 
-        end
+        end % tOrderMatters
 
-        function tNegatedConstraintPasses(testCase)
+        function tNegatedConstraintPasses( testCase )
 
             expVal = ["foo", "bar"];
             actVal = ["baz", "qux"];
-            testCase.verifyThat(actVal, ~IsEquivalentText(expVal))
+            testCase.verifyThat( actVal, ~IsEquivalentText( expVal ) )
 
-        end       
+        end % tNegatedConstraintPasses
 
-    end
+    end % methods ( Test )
 
-end
+end % classdef

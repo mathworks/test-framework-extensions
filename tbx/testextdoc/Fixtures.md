@@ -12,8 +12,7 @@ Custom fixtures for creating and restoring test state in MATLAB.
   preference and restore it on teardown.
 * [`SimulinkModelFixture`](SimulinkModelFixture.md) - load a
   Simulink model and close it on teardown.
-* [`SuppressParpoolAutocreateFixture`](
-  SuppressParpoolAutocreateFixture.md) - suppress the automatic
+* [`SuppressParpoolAutocreateFixture`](SuppressParpoolAutocreateFixture.md) - suppress the automatic
   creation of parpools and restore the original setting in
   teardown.
 

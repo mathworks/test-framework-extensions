@@ -1,38 +1,44 @@
 classdef SimulinkModelFixture < matlab.unittest.fixtures.Fixture
+    %SIMULINKMODELFIXTURE Load a model and close it if loaded by the
+    %fixture.
 
     % Copyright 2026 The MathWorks, Inc.
 
-    properties (SetAccess = private)
-        ModelName (1,1) string
-    end
+    properties ( SetAccess = private )
+        ModelName(1, 1) string
+    end % properties ( SetAccess = private )
 
     methods
 
-        function this = SimulinkModelFixture(modelName)
+        function obj = SimulinkModelFixture( modelName )
 
-            this.ModelName = modelName;
+            arguments ( Input )
+                modelName(1, 1) string
+            end % arguments ( Input )
 
-        end
+            obj.ModelName = modelName;
 
-        function setup(this)
+        end % SimulinkModelFixture
 
-            if ~bdIsLoaded(this.ModelName)
-                load_system(this.ModelName)
-                this.addTeardown(@close_system,this.ModelName)
-            end
+        function setup( obj )
 
-        end
+            if ~bdIsLoaded( obj.ModelName )
+                load_system( obj.ModelName )
+                obj.addTeardown( @close_system, obj.ModelName )
+            end % if
 
-    end
+        end % setup
 
-    methods (Access = protected)
+    end % methods
 
-        function tf = isCompatible(this,that)
+    methods ( Access = protected )
 
-            tf = this.ModelName == that.ModelName;
+        function tf = isCompatible( obj, otherObj )
 
-        end
-        
-    end
+            tf = obj.ModelName == otherObj.ModelName;
 
-end
+        end % isCompatible
+
+    end % methods ( Access = protected )
+
+end % classdef

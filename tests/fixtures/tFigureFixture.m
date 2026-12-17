@@ -1,27 +1,34 @@
 classdef tFigureFixture < matlab.unittest.TestCase
-    
-    methods (Test)
-        
-        function createsAndCleansUpFigure(this)
-            
+    %TFIGUREFIXTURE Tests for FigureFixture.
+
+    % Copyright 2026 The MathWorks, Inc.
+
+    methods ( Test )
+
+        function tCreatesAndCleansUpFigure( testCase )
+
             fx = FigureFixture();
-            this.applyFixture(fx);
-            this.verifyTrue(isscalar(fx.Figure) && isa(fx.Figure, "matlab.ui.Figure") && isvalid(fx.Figure))
-            
-            fx.teardown()
-            this.verifyFalse(isscalar(fx.Figure) && isa(fx.Figure, "matlab.ui.Figure") && ~isvalid(fx.Figure))
-            
-        end
-        
-        function passesInputArgsToFigure(this)
-            
-            fx = FigureFixture("Color","blue");
-            this.applyFixture(fx);
-            
-            this.verifyEqual(fx.Figure.Color,[0 0 1])
-            
-        end
-        
-    end
-    
-end
+            testCase.addTeardown( @() delete( fx ) )
+            fx.setup()
+            fig = fx.Figure;
+            testCase.assertClass( fig, "matlab.ui.Figure" )
+            testCase.assertTrue( isscalar( fig ) && isvalid( fig ) )
+
+            delete( fx )
+            testCase.verifyFalse( isvalid( fig ), ...
+                "Deleting the fixture must delete its figure." )
+
+        end % tCreatesAndCleansUpFigure
+
+        function tPassesInputArgsToFigure( testCase )
+
+            fx = FigureFixture( "Color", "blue" );
+            testCase.applyFixture( fx );
+
+            testCase.verifyEqual( fx.Figure.Color, [0 0 1] )
+
+        end % tPassesInputArgsToFigure
+
+    end % methods ( Test )
+
+end % classdef

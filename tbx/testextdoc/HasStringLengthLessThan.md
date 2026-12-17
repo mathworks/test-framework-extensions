@@ -21,13 +21,13 @@ A custom MATLAB unit test constraint for asserting that all strings in an array 
   - `maxVal` (`double`, optional): The maximum allowed string length (default: `namelengthmax()`).
 
 ```matlab
-c = HasStringLengthLessThan(10); % All strings must have length < 10
-c = HasStringLengthLessThan();   % Uses MATLAB's default name length limit 
+c = HasStringLengthLessThan( 10 ); % All strings must have length < 10
+c = HasStringLengthLessThan(); % Uses MATLAB's default name length limit
 ```
 
 ## Example
 
-```matlab
+```text
 classdef tStringLength < matlab.unittest.TestCase
 
     methods ( Test )
@@ -35,27 +35,27 @@ classdef tStringLength < matlab.unittest.TestCase
         function tShortStrings( testCase )
 
             strs = ["abc", "hello"];
-            testCase.verifyThat(strs, HasStringLengthLessThan(10))
+            testCase.verifyThat( strs, HasStringLengthLessThan( 10 ) )
 
-        end
+        end % tShortStrings
 
         function tLongStringsFail( testCase )
 
             strs = ["short", "thisIsWayTooLong"];
-            testCase.verifyThat(strs, HasStringLengthLessThan(8))
+            testCase.verifyThat( strs, ~HasStringLengthLessThan( 8 ) )
 
-        end
+        end % tLongStringsFail
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
 
 ## Constraint Behavior
 
-- **Satisfied if**:  
+- **Satisfied if**:
   All elements of the input string array have length strictly less than `MaximumStringLength`.
-- **Not satisfied if**:  
+- **Not satisfied if**:
   Any element of the input string array has length greater than or equal to `MaximumStringLength`.
 
 ## See Also

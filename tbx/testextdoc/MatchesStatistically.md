@@ -1,10 +1,10 @@
 # `MatchesStatistically`
 
-A custom MATLAB unit test constraint for asserting that **at least a given percentage** of elements in an array match an expected array, within absolute and/or relative tolerances.
+A custom MATLAB unit test constraint for asserting that **at least a given percentage** of elements in an vector match an expected vector, within absolute and/or relative tolerances.
 
 ## Overview
 
-`MatchesStatistically` is a subclass of [`matlab.unittest.constraints.Constraint`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.constraints.constraint-class.html) that verifies whether a specified percentage (default 100%) of elements in an actual array match the corresponding elements of an expected array, up to an absolute and/or relative tolerance.
+`MatchesStatistically` is a subclass of [`matlab.unittest.constraints.Constraint`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.constraints.constraint-class.html) that verifies whether a specified percentage (default 100%) of elements in an actual vector match the corresponding elements of an expected array, up to an absolute and/or relative tolerance.
 
 ## Properties
 
@@ -17,7 +17,7 @@ A custom MATLAB unit test constraint for asserting that **at least a given perce
 
 ## Constructor
 
-### `MatchesStatistically(expected, NameValueArgs)`
+### `MatchesStatistically(expected, "Percentage", value, ...)`
 
 - **Description**: Constructs the constraint.
 - **Inputs**:
@@ -30,52 +30,57 @@ A custom MATLAB unit test constraint for asserting that **at least a given perce
 **Examples:**
 
 ```matlab
-MatchesStatistically([1 2 3])
-MatchesStatistically([1 2 3], "AbsTol", 1e-3)
-MatchesStatistically([1 2 3], "RelTol", 1e-2, "Percentage", 90) 
+MatchesStatistically( [1 2 3] )
+MatchesStatistically( [1 2 3], "AbsTol", 1e-3 )
+MatchesStatistically( [1 2 3], "RelTol", 1e-2, "Percentage", 90 )
 ```
 
 ## Example Usage
 
-```matlab
+```text
 classdef tMatchesStatistically < matlab.unittest.TestCase
 
     methods ( Test )
 
         function tAllMatch( testCase )
 
-            testCase.verifyThat([1.01 2.00 2.99], ...
-                MatchesStatistically([1 2 3], 'AbsTol', 0.02))
+            testCase.verifyThat( [1.01 2.00 2.99], ...
+                MatchesStatistically( [1 2 3], "AbsTol", 0.02 ) )
 
-        end
+        end % tAllMatch
 
         function tPartialMatch( testCase )
 
-            testCase.verifyThat([1 2 100], ...
-                MatchesStatistically([1 2 3], "AbsTol", 0.1, "Percentage", 66.7))
+            testCase.verifyThat( [1 2 100], ...
+                MatchesStatistically( [1 2 3], "AbsTol", 0.1, ...
+                    "Percentage", 66 ) )
 
-        end
+        end % tPartialMatch
 
         function tFailMatch( testCase )
 
-            testCase.verifyThat([1 99 100], ...
-                MatchesStatistically([1 2 3], "AbsTol", 0.1, "Percentage", 67))
+            testCase.verifyThat( [1 99 100], ...
+                ~MatchesStatistically( [1 2 3], "AbsTol", 0.1, ...
+                    "Percentage", 67 ) )
 
-        end
+        end % tFailMatch
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
 
 ## Constraint Behavior
 
-- **Satisfied if**:  
+- **Satisfied if**:
   At least the specified `Percentage` of elements in `actual` match the corresponding elements in `Expected`, within either the absolute or relative tolerance.
-- **Not satisfied if**:  
+- **Not satisfied if**:
   Fewer than the specified percentage of elements match.
 
-- **Length Mismatch**:  
+- **Orientation and Empty Inputs**:
+  Row and column vectors are compared element-wise in order. Two empty vectors match. A nonnumeric or nonvector actual value fails.
+
+- **Length Mismatch**:
   If `actual` and `Expected` are not the same length, the constraint fails with a diagnostic from `HasLength`.
 
 ## See Also

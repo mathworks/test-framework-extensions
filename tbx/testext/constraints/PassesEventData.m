@@ -11,17 +11,18 @@ classdef PassesEventData < matlab.unittest.constraints.Constraint & handle
         EventName(1, 1) string = ""
         % Custom event data.
         EventData(:, 1) event.EventData ...
-            {isvalid, mustBeScalarOrEmpty} = event.EventData.empty( 0, 1 )
+            {isvalid, mustBeScalarOrEmpty} = event.EventData.empty(0, 1)
     end % properties ( SetAccess = immutable )
 
     properties ( Access = private )
         % Logical flag for the constraint being negated.
         Negated(1, 1) logical = false()
         % Flag indicating whether the test has passed.
-        TestPassed(1, :) logical = logical.empty( 1, 0 )
+        TestPassed(1, :) logical = logical.empty(1, 0)
         % Function that has been evaluated.
         EvaluatedFunction(1, :) function_handle {mustBeScalarOrEmpty} = ...
-            function_handle.empty( 1, 0 )
+            function_handle.empty(1, 0)
+
     end % properties ( Access = private )
 
     methods
@@ -40,35 +41,35 @@ classdef PassesEventData < matlab.unittest.constraints.Constraint & handle
             obj.EventName = eventName;
             obj.EventData = eventData;
 
-        end % constructor
+        end % PassesEventData
 
-        function tf = satisfiedBy( constraint, fcnToCall )
+        function tf = satisfiedBy( obj, fcnToCall )
 
-            if ~constraint.Negated
-                tf = constraint.evaluateConstraint( fcnToCall );
+            if ~obj.Negated
+                tf = obj.evaluateConstraint( fcnToCall );
             else
-                tf = ~constraint.evaluateConstraint( fcnToCall );
+                tf = ~obj.evaluateConstraint( fcnToCall );
             end % if
 
         end % satisfiedBy
 
-        function diag = getDiagnosticFor( constraint, fcn )
+        function diag = getDiagnosticFor( obj, fcn )
 
-           if ~constraint.Negated
+            if ~obj.Negated
 
-                constraint.evaluateConstraint( fcn );
-                fcnName = func2str( constraint.EvaluatedFunction );
+                obj.evaluateConstraint( fcn );
+                fcnName = func2str( obj.EvaluatedFunction );
 
-                if constraint.TestPassed
+                if obj.TestPassed
                     str = "The event data of type " + ...
-                        class( constraint.EventData ) + ...
-                        " for the event " + constraint.EventName + ...
+                        class( obj.EventData ) + ...
+                        " for the event " + obj.EventName + ...
                         " was passed when the function " + fcnName + ...
                         " was called.";
-                elseif ~constraint.TestPassed
+                elseif ~obj.TestPassed
                     str = "The event data of type " + ...
-                        class( constraint.EventData ) + ...
-                        " for the event " + constraint.EventName + ...
+                        class( obj.EventData ) + ...
+                        " for the event " + obj.EventName + ...
                         " was not passed when the function " + ...
                         fcnName + " was called.";
                 else
@@ -79,39 +80,39 @@ classdef PassesEventData < matlab.unittest.constraints.Constraint & handle
 
             else
 
-                diag = getNegativeDiagnosticFor( constraint, fcn );
+                diag = getNegativeDiagnosticFor( obj, fcn );
 
             end % if
 
         end % getDiagnosticFor
 
-        function constraint = not( constraint )
+        function obj = not( obj )
 
-            constraint.Negated = ~constraint.Negated;
+            obj.Negated = ~obj.Negated;
 
-        end % not (~)
+        end % not
 
     end % methods
 
     methods ( Access = protected )
 
-        function diag = getNegativeDiagnosticFor( constraint, fcn )
+        function diag = getNegativeDiagnosticFor( obj, fcn )
 
-            if constraint.Negated
+            if obj.Negated
 
-                constraint.evaluateConstraint( fcn );
-                fcnName = string( char( constraint.EvaluatedFunction ) );
+                obj.evaluateConstraint( fcn );
+                fcnName = func2str( obj.EvaluatedFunction );
 
-                if ~constraint.TestPassed
-                     str = "The event data of type " + ...
-                        class( constraint.EventData ) + ...
-                        " for the event " + constraint.EventName + ...
+                if ~obj.TestPassed
+                    str = "The event data of type " + ...
+                        class( obj.EventData ) + ...
+                        " for the event " + obj.EventName + ...
                         " was not passed when the function " + ...
                         fcnName + " was called.";
-                elseif constraint.TestPassed
+                elseif obj.TestPassed
                     str = "The event data of type " + ...
-                        class( constraint.EventData ) + ...
-                        " for the event " + constraint.EventName + ...
+                        class( obj.EventData ) + ...
+                        " for the event " + obj.EventName + ...
                         " was passed when the function " + fcnName + ...
                         " was called.";
                 else
@@ -122,11 +123,11 @@ classdef PassesEventData < matlab.unittest.constraints.Constraint & handle
 
             else
 
-                diag = getDiagnosticFor( constraint, fcn );
+                diag = getDiagnosticFor( obj, fcn );
 
             end % if
 
-        end % getNegativeDiagnosticFor       
+        end % getNegativeDiagnosticFor
 
     end % methods ( Access = protected )
 
@@ -137,7 +138,7 @@ classdef PassesEventData < matlab.unittest.constraints.Constraint & handle
             % If the function has already been evaluated with this function
             % handle, don't re-evaluate.
             if ~isempty( obj.EvaluatedFunction ) && ...
-                    isequal( obj.EvaluatedFunction, fcnToCall )
+                isequal( obj.EvaluatedFunction, fcnToCall )
                 tf = obj.TestPassed;
                 return
             end % if
@@ -146,7 +147,9 @@ classdef PassesEventData < matlab.unittest.constraints.Constraint & handle
             tf = false;
 
             % Add a listener to the event source for the desired event.
-            listener( obj.EventSource, obj.EventName, @onEventReceived );
+            eventListener = listener( obj.EventSource, obj.EventName, ...
+                @onEventReceived );
+            listenerCleanup = onCleanup( @() delete( eventListener ) );
 
             % Run the function.
             fcnToCall();
@@ -157,15 +160,21 @@ classdef PassesEventData < matlab.unittest.constraints.Constraint & handle
 
             function onEventReceived( ~, e )
 
-                tf = isa( e, class( obj.EventData ) );
-                props = setdiff( properties( e ), ...
+                matches = strcmp( class( e ), class( obj.EventData ) );
+                if ~matches
+                    return
+                end % if
+
+                props = setdiff( properties ( obj.EventData ), ...
                     ["Source", "EventName"] );
                 for propIdx = 1 : numel( props )
                     prop = props{propIdx};
-                    hasProp = ~isempty( findprop( e, prop ) );
-                    tf = tf & hasProp & ...
+                    matches = matches && ...
                         isequal( e.(prop), obj.EventData.(prop) );
                 end % for
+
+                % Any matching notification satisfies the constraint.
+                tf = tf || matches;
 
             end % onEventReceived
 

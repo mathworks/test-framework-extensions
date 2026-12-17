@@ -1,8 +1,11 @@
 classdef tNotifiesEvent < matlab.unittest.TestCase
+    %TNOTIFIESEVENT Tests for NotifiesEvent.
 
-    methods (Test)
+    % Copyright 2026 The MathWorks, Inc.
 
-        function tEventNotified(this)
+    methods ( Test )
+
+        function tEventNotified( testCase )
 
             % Define function to call
             d = DummyEventClass();
@@ -10,24 +13,25 @@ classdef tNotifiesEvent < matlab.unittest.TestCase
 
             % Check that the event was notified
             eventName = "TestEvent";
-            notifEvt = NotifiesEvent(d,eventName);
-            this.verifyThat(fcn,notifEvt)
+            notifEvt = NotifiesEvent( d, eventName );
+            testCase.verifyThat( fcn, notifEvt )
 
             % Check running it a second time doesn't cause issues
-            this.verifyThat(fcn,notifEvt)
+            testCase.verifyThat( fcn, notifEvt )
 
             % Check the diagnostic
-            diag = notifEvt.getDiagnosticFor(fcn).DiagnosticText;
-            expt = 'Event TestEvent was notified by @()d.notifyTestEvent().';
-            this.verifyEqual(diag,expt)
+            diag = notifEvt.getDiagnosticFor( fcn ).DiagnosticText;
+            expt = "Event TestEvent was notified by @()" + ...
+                "d.notifyTestEvent().";
+            testCase.verifyThat( diag, IsEquivalentText( expt ) )
 
             % Test the same event with a different function
             fcn2 = @() d.notifyTestEventAgain();
-            this.verifyThat(fcn2,notifEvt)
+            testCase.verifyThat( fcn2, notifEvt )
 
-        end
+        end % tEventNotified
 
-        function tEventNotNotified(this)
+        function tEventNotNotified( testCase )
 
             % Define function to call
             d = DummyEventClass();
@@ -35,16 +39,40 @@ classdef tNotifiesEvent < matlab.unittest.TestCase
 
             % Check that the event was not notified
             eventName = "TestEvent2";
-            notNotifEvt = ~NotifiesEvent(d,eventName);
-            this.verifyThat(fcn,notNotifEvt)
+            notNotifEvt = ~NotifiesEvent( d, eventName );
+            testCase.verifyThat( fcn, notNotifEvt )
 
             % Check the diagnostic
-            diag = notNotifEvt.getDiagnosticFor(fcn).DiagnosticText;
-            expt = 'Event TestEvent2 was not notified by @()d.notifyTestEvent().';
-            this.verifyEqual(diag,expt)
+            diag = notNotifEvt.getDiagnosticFor( fcn ).DiagnosticText;
+            expt = "Event TestEvent2 was not notified " + ...
+                "by @()d.notifyTestEvent().";
+            testCase.verifyThat( diag, IsEquivalentText( expt ) )
 
-        end
+        end % tEventNotNotified
 
-    end
+        function tMissingEventHasFailureDiagnostic( testCase )
 
-end
+            source = DummyEventClass();
+            fcn = @() source.notifyTestEvent();
+            constraint = NotifiesEvent( source, "TestEvent2" );
+            diagnostic = constraint.getDiagnosticFor( fcn );
+            diagnostic.diagnose()
+            testCase.verifyTrue( contains( diagnostic.DiagnosticText, ...
+                "Event TestEvent2 was not notified" ) )
+
+        end % tMissingEventHasFailureDiagnostic
+
+        function tListenerIsRemovedAfterEvaluation( testCase )
+
+            source = DummyEventClass();
+            constraint = NotifiesEvent( source, "TestEvent" );
+            testCase.verifyTrue( constraint.satisfiedBy( ...
+                @() source.notifyTestEvent() ) )
+            delete( constraint )
+            testCase.verifyWarningFree( @() source.notifyTestEvent() )
+
+        end % tListenerIsRemovedAfterEvaluation
+
+    end % methods ( Test )
+
+end % classdef

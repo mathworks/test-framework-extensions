@@ -10,48 +10,69 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-env:
-  DOCMAKER_GITHUB_TOKEN: ${{ secrets.DOCMAKER_GITHUB_TOKEN }}
+  contents: read
 
 jobs:
   run-tests:
     strategy:
       matrix:
         platform: [ubuntu-latest, windows-latest]
-        matlab-version: [R2023b, R2024b, R2025b, R2026a]
+        matlab-version:
+          - R2023b
+          - R2024b
+          - R2025a
+          - R2025b
+          - R2026a
+          - R2026b
+          - latest-including-prerelease
     runs-on: ${{ matrix.platform }}
     continue-on-error: false
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Start a display server for jobs running on Linux
         if: ${{ matrix.platform == 'ubuntu-latest' }}
         run: |
           sudo apt-get install -y xvfb
           Xvfb :99 &
-          echo "DISPLAY=:99" >> $GITHUB_ENV      
+          echo "DISPLAY=:99" >> $GITHUB_ENV
 
       - name: Set up MATLAB on the runner
         uses: matlab-actions/setup-matlab@v3
         with:
-          products: |
+          products: >
             MATLAB
             Simulink
             Parallel_Computing_Toolbox
-          release: ${{ matrix.matlab-version }}    
+          release: ${{ matrix.matlab-version }}
 
       - name: Run the toolbox tests
-        uses: matlab-actions/run-tests@v3
+        uses: matlab-actions/run-command@v3
+        with:
+          command: |
+            addpath(genpath("tbx"))
+            testFolders = ["tests/constraints", ...
+                "tests/fixtures", "tests/plugins"];
+            addpath("tests", testFolders(1), ...
+                testFolders(2), testFolders(3))
+            suite = testsuite(testFolders, "IncludeSubfolders", false);
+            assert(~isempty(suite), "testext:ci:EmptySuite", ...
+                "No toolbox tests were discovered.");
+            results = run(suite);
+            assertSuccess(results);
 
   package-and-release-toolbox:
+    needs: run-tests
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      DOCMAKER_GITHUB_TOKEN: ${{ secrets.DOCMAKER_GITHUB_TOKEN }}
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v6 
+        uses: actions/checkout@v7
 
       - name: Extract version from tag
         shell: bash
@@ -59,40 +80,60 @@ jobs:
           TOOLBOX_VERSION="${GITHUB_REF_NAME#v}"
           echo "TOOLBOX_VERSION=$TOOLBOX_VERSION" >> $GITHUB_ENV
 
+      - name: Start a display server
+        run: |
+          sudo apt-get install -y xvfb
+          Xvfb :99 &
+          echo "DISPLAY=:99" >> $GITHUB_ENV
+
       - name: Set up MATLAB on the runner
         uses: matlab-actions/setup-matlab@v3
         with:
-          products: MATLAB
-          release: R2026a
+          products: >
+            MATLAB
+            Simulink
+            Parallel_Computing_Toolbox
+          release: R2026b
 
       - name: Package toolbox
         uses: matlab-actions/run-command@v3
         with:
           command: |
-            % Download and install DocMaker
-            toolboxFile = websave( "MATLAB_DocMaker.mltbx", "https://github.com/mathworks/docmaker/releases/latest/download/MATLAB_DocMaker.mltbx" );
-            fileCleanup = onCleanup( @() delete( toolboxFile ) );
-            matlab.addons.install( toolboxFile, true );
+            toolboxFile = websave("MATLAB_DocMaker.mltbx", ...
+                "https://github.com/mathworks/docmaker/" + ...
+                "releases/latest/download/MATLAB_DocMaker.mltbx");
+            fileCleanup = onCleanup(@() delete(toolboxFile));
+            matlab.addons.install(toolboxFile, "overwrite");
+            openProject("matlab.toml");
 
-            % Extract the latest release notes
-            logLines = readlines( "tbx/testextdoc/Changelog.md" );
-            startIdx = find( logLines == "## Version " + getenv( "TOOLBOX_VERSION" ) );            
-            allVersionLines = find( startsWith( logLines, "##" ) );
-            endIdx = allVersionLines(find( allVersionLines > startIdx, 1 )) - 1;
-            releaseNotes = join( logLines(startIdx:endIdx), newline() );
+            logLines = readlines("tbx/testextdoc/Changelog.md");
+            heading = "## Version " + getenv("TOOLBOX_VERSION");
+            startIdx = find(logLines == heading);
+            assert(isscalar(startIdx), ...
+                "testext:release:InvalidChangelog", ...
+                "Expected exactly one changelog section for %s.", ...
+                heading);
+            nextIdx = find(startsWith(logLines, "## Version ") ...
+                & (1:numel(logLines))' > startIdx, 1);
+            endIdx = numel(logLines);
+            if ~isempty(nextIdx)
+                endIdx = nextIdx - 1;
+            end
+            releaseNotes = join(logLines(startIdx:endIdx), newline());
             tempFile = "ReleaseNotes.txt";
-            writelines( releaseNotes, tempFile )
+            writelines(releaseNotes, tempFile)
             delimiter = "EOF_" + matlab.lang.internal.uuid();
-            systemCommand = sprintf( [ ...
-            'echo "RELEASE_NOTES<<%s" >> $GITHUB_ENV && ', ...
-            'cat "%s" >> $GITHUB_ENV && ', ...
-            'echo "%s" >> $GITHUB_ENV' ], ...
-            delimiter, tempFile, delimiter );            
-            system( systemCommand );
-            delete( tempFile )
+            systemCommand = sprintf([ ...
+                'echo "RELEASE_NOTES<<%s" >> $GITHUB_ENV && ', ...
+                'cat "%s" >> $GITHUB_ENV && ', ...
+                'echo "%s" >> $GITHUB_ENV'], ...
+                delimiter, tempFile, delimiter);
+            status = system(systemCommand);
+            assert(status == 0, "testext:release:WriteReleaseNotesFailed", ...
+                "Could not write release notes to GITHUB_ENV.");
+            delete(tempFile)
 
-            % Package the toolbox
-            buildtool package -skip test -skip check
+            buildtool package
 
       - name: Release toolbox
         uses: softprops/action-gh-release@v3
@@ -102,4 +143,5 @@ jobs:
           body: ${{ env.RELEASE_NOTES }}
           draft: false
           make_latest: true
-          files: releases/TestFrameworkExtensions.mltbx
+          fail_on_unmatched_files: true
+          files: releases/Test_Framework_Extensions.mltbx

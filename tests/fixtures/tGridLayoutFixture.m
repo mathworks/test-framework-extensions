@@ -1,6 +1,8 @@
 classdef tGridLayoutFixture < matlab.unittest.TestCase
     %TGRIDLAYOUTFIXTURE Tests for GridLayoutFixture.
 
+    % Copyright 2026 The MathWorks, Inc.
+
     properties ( Access = private )
         % Test figure.
         Figure(:, 1) matlab.ui.Figure {mustBeScalarOrEmpty}
@@ -22,21 +24,21 @@ classdef tGridLayoutFixture < matlab.unittest.TestCase
         function tCreatesAndCleansUpGridLayout( testCase )
 
             fixture = GridLayoutFixture( "Parent", testCase.Figure );
-            testCase.applyFixture( fixture );
+            testCase.addTeardown( @() delete( fixture ) )
+            fixture.setup()
             testCase.verifyTrue( isscalar( fixture.GridLayout ) && ...
                 isa( fixture.GridLayout, ...
                 "matlab.ui.container.GridLayout" ) && ...
                 isvalid( fixture.GridLayout ) )
 
-            fixture.teardown()
-            testCase.verifyFalse( isscalar( fixture.GridLayout ) && ...
-                isa( fixture.GridLayout, ...
-                "matlab.ui.container.GridLayout" ) && ...
-                ~isvalid( fixture.GridLayout ) )
+            layout = fixture.GridLayout;
+            delete( fixture )
+            testCase.verifyFalse( isvalid( layout ), ...
+                "Deleting the fixture must delete its grid layout." )
 
         end % tCreatesAndCleansUpGridLayout
 
-        function tPassesInputArgsToFigure(testCase)
+        function tPassesInputArgsToGridLayout( testCase )
 
             fixture = GridLayoutFixture( "Parent", testCase.Figure, ...
                 "RowHeight", "1x", ...
@@ -53,7 +55,7 @@ classdef tGridLayoutFixture < matlab.unittest.TestCase
             testCase.verifyEqual( fixture.GridLayout.Padding, ...
                 5 * ones( 1, 4 ) )
 
-        end % tPassesInputArgsToFigure
+        end % tPassesInputArgsToGridLayout
 
     end % methods ( Test )
 

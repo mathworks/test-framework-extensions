@@ -1,5 +1,8 @@
 function p = testroot()
+%TESTROOT Return the root folder containing toolbox tests.
 
-    p = fileparts(mfilename("fullpath"));
+% Copyright 2026 The MathWorks, Inc.
 
-end
+p = fileparts( mfilename( "fullpath" ) );
+
+end % testroot
