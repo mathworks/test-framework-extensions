@@ -1,155 +1,159 @@
 function plan = buildfile()
-%buildfile Test Framework Extensions buildfile
+%BUILDFILE Build file for the Test Framework Extensions toolbox.
 
 % Copyright 2026 The MathWorks, Inc.
 
-import matlab.buildtool.*
-import matlab.buildtool.tasks.*
+% Define the build plan.
+plan = buildplan( localfunctions() );
 
-plan = buildplan;
-
-% Folders of interest
+% Folders and files of interest.
 prj = plan.RootFolder;
 tbx = fullfile( prj, "tbx" );
-api = fullfile( tbx, tbxname() );
+code = fullfile( tbx, tbxname() );
 doc = fullfile( tbx, tbxname() + "doc" );
-test = fullfile( prj, "tests" );
+tests = fullfile( prj, "tests", ["constraints", "fixtures", "plugins"] );
+md = fullfile( doc, "**", "*.md" );
 
-% Clean task
-plan("clean") = CleanTask;
-
-% Check task group
-plan("check:code") = CodeIssuesTask( prj, ...
-    Configuration="factory", ...
-    IncludeSubfolders=true, ...
-    WarningThreshold=0 );
-
-plan("check:project") = Task( ...
-    Description="Run MATLAB project checks", ...
-    Actions=@checkProject, ...
-    Inputs=api );
-
-% Test task
-plan("test") = TestTask( test, ...
-    SourceFiles=tbx, ...
-    Strict=false, ...
-    Dependencies="check" );
-
-% Documentation task
-plan("doc") = Task( ...
-    Description="Generate documentation", ...
-    Actions=@buildDoc, ...
-    Inputs=doc, ...
-    Outputs=[ ...
-        fullfile( doc, "**", "*.html" ), fullfile( doc, "*.xml" ), ...
-        fullfile( doc, "resources" ), fullfile( doc, "helpsearch-v*" )] );
-
-% Package task
-plan("package") = Task( ...
-    Description="Package toolbox", ...
-    Actions=@packageToolbox, ...
-    Inputs=tbx, ...
-    Outputs="releases/*.mltbx", ...
-    Dependencies=["test" "doc"] );
-
-% Default task
+% Package the toolbox by default.
 plan.DefaultTasks = "package";
+
+% Add the clean task.
+plan( "clean" ) = matlab.buildtool.tasks.CleanTask( ...
+    "Description", "Delete outputs and traces" );
+
+% Add the check task group.
+plan( "check:code" ) = matlab.buildtool.tasks.CodeIssuesTask( prj, ...
+    "IncludeSubfolders", true, ...
+    "Configuration", "factory", ...
+    "Description", "Assert that there are no project code issues", ...
+    "ErrorThreshold", 0, ...
+    "WarningThreshold", 0, ...
+    "InfoThreshold", 0 );
+
+plan( "check:project" ) = matlab.buildtool.Task( ...
+    "Description", "Run MATLAB project checks", ...
+    "Actions", @checkProject, ...
+    "Inputs", prj );
+
+plan( "check:version" ) = matlab.buildtool.Task( ...
+    "Description", "Check Contents.m and matlab.toml versions match", ...
+    "Actions", @checkVersion, ...
+    "Inputs", [fullfile( code, "Contents.m" ), ...
+    fullfile( prj, "matlab.toml" )] );
+
+% Keep intentional warnings and platform-specific assumption skips.
+plan( "test" ) = matlab.buildtool.tasks.TestTask( tests, ...
+    "IncludeSubfolders", false, ...
+    "Strict", false, ...
+    "Description", "Assert that all project tests pass", ...
+    "SourceFiles", code, ...
+    "SupportingFiles", fullfile( prj, "tests", "testresources" ), ...
+    "RunOnlyImpactedTests", true, ...
+    "TestResults", ".buildtool/test-results.xml", ...
+    "CodeCoverageResults", ".buildtool/coverage.xml", ...
+    "Dependencies", "check" );
+
+% Add the documentation task.
+plan( "doc" ) = DocMakerTask( md, ...
+    "Description", "Generate the toolbox documentation", ...
+    "Dependencies", "test", ...
+    "Theme", "light", ...
+    "FigureTheme", "light", ...
+    "FigureSize", [600 400] );
+
+% Add the package task.
+plan( "package" ) = matlab.buildtool.tasks.PackageTask( ...
+    "Test_Framework_Extensions", "Dependencies", "doc" );
+plan( "package" ).Actions( end+1 ) = @versionPackage;
+
+% Recheck the release tag on every package build.
+plan( "package" ).DisableIncremental = true;
+plan( "package" ).DisableOutputCache = true;
 
 end % buildfile
 
-function n = tbxname()
-%tbxname  Toolbox name
+function name = tbxname()
+%TBXNAME Toolbox short name.
 
-n = "testext";
+arguments ( Output )
+    name(1, 1) string
+end % arguments ( Output )
+
+name = "testext";
 
 end % tbxname
 
-function checkProject(~)
-% Run MATLAB project checks
+function checkProject( ~ )
+%CHECKPROJECT Identify and report project issues.
 
-p = currentProject();
-p.updateDependencies();
-t = table( p.runChecks() );
-ok = t.Passed;
-if any( ~ok )
-    disp( t(~ok,:) )
-    error( "build:check", "Project check(s) failed." )
+prj = currentProject();
+prj.updateDependencies();
+checkResults = table( prj.runChecks() );
+passed = checkResults.Passed;
+if any( ~passed )
+    disp( checkResults( ~passed, : ) )
 else
-    fprintf( 1, "** Project checks passed\n" )
-end
+    fprintf( 1, "** All project checks passed.\n\n" )
+end % if
+assert( all( passed ), ...
+    "buildfile:checkProject:ProjectCheckFailed", ...
+    "At least one project check failed. Resolve the failures above." )
 
 end % checkProject
 
-function buildDoc(context)
-% Generate documentation
+function checkVersion( context )
+%CHECKVERSION Ensure the source and package versions agree.
 
-% Documentation folder
-doc = context.Task.Inputs.paths;
+versionString = toolboxVersion( context.Plan.RootFolder );
+tomlFile = fullfile( context.Plan.RootFolder, "matlab.toml" );
+tomlLines = strip( readlines( tomlFile ) );
+versionLine = tomlLines( startsWith( tomlLines, "version = " ) );
+assert( isscalar( versionLine ), ...
+    "buildfile:checkVersion:InvalidPackageVersion", ...
+    "matlab.toml must contain exactly one package version." )
+tomlVersion = strip( extractAfter( versionLine, "version = " ), ...
+    "both", """" );
+assert( versionString == tomlVersion, ...
+    "buildfile:checkVersion:VersionPackageMismatch", ...
+    "Contents.m version %s does not match matlab.toml version %s.", ...
+    versionString, tomlVersion )
 
-% Convert Markdown to HTML
-md = fullfile( doc, "**", "*.md" );
-html = docconvert( md, Theme="light" );
-fprintf( 1, "** Converted Markdown doc to HTML\n" )
+end % checkVersion
 
-% Run code and insert output
-docrun( html, Theme="light", FigureSize=[600 400] )
-fprintf( 1, "** Inserted MATLAB output into doc\n" )
+function versionString = toolboxVersion( projectRoot )
+%TOOLBOXVERSION Read this checkout, avoiding installed toolbox copies.
 
-% Index documentation
-docindex( doc )
-fprintf( 1, "** Indexed doc\n" )
+arguments ( Input )
+    projectRoot(1, 1) string
+end % arguments ( Input )
 
-end % buildDoc
+arguments ( Output )
+    versionString(1, 1) string
+end % arguments ( Output )
 
-function packageToolbox(context)
-% Package toolbox
+contents = readlines( fullfile( ...
+    projectRoot, "tbx", tbxname(), "Contents.m" ) );
+versionLine = contents( startsWith( contents, "% Version " ) );
+assert( isscalar( versionLine ), ...
+    "buildfile:toolboxVersion:InvalidContents", ...
+    "Contents.m must contain exactly one version header." )
+versionString = extractBefore( ...
+    extractAfter( versionLine, "% Version " ), " " );
 
-n = tbxname();
+end % toolboxVersion
 
-% Load and tweak metadata
-s = jsondecode( fileread( n + ".json" ) );
-v = ver( n ); % from Contents.m
-assert( isscalar( v ), "build:package", ...
-    "Found %d instances of %s on the MATLAB path.", numel( v ), n )
-s.ToolboxName = v.Name;
-s.ToolboxVersion = v.Version;
+function versionPackage( context )
+%VERSIONPACKAGE Validate version tags before creating the package.
 
-if getenv( "GITHUB_ACTIONS" ) == "true"
-    % Check version and tag compatibility for release
-    ref = string( getenv( "GITHUB_REF" ) );
-    gitTagNumber = extractAfter( ref, "refs/tags/v" );
-    assert( v.Version == gitTagNumber, ...
-        "build:package:VersionTagMismatch", ...
-        "%s Toolbox version %s (from Contents.m) does not " + ...
-        "match the current Git tag number (%s).", ...
-        v.Name, v.Version, gitTagNumber )
-    % Define stable name for GitHub
-    stableName = erase( v.Name, " " ) + ".mltbx";
-    s.OutputFile = fullfile( "releases", stableName );
-else
-    % Include version in toolbox file name
-    s.OutputFile = fullfile( ...
-        "releases", v.Name + " " + v.Version + ".mltbx" );
+ref = string( getenv( "GITHUB_REF" ) );
+if strcmp( getenv( "GITHUB_ACTIONS" ), "true" ) && ...
+    startsWith( ref, "refs/tags/v" )
+    versionString = toolboxVersion( context.Plan.RootFolder );
+    tagVersion = extractAfter( ref, "refs/tags/v" );
+    assert( versionString == tagVersion, ...
+        "buildfile:checkReleaseVersion:VersionTagMismatch", ...
+        "Contents.m version %s does not match release tag version %s.", ...
+        versionString, tagVersion )
 end % if
 
-% Create options object
-f = s.ToolboxFolder; % mandatory
-id = s.Identifier; % mandatory
-s = rmfield( s, ["Identifier", "ToolboxFolder"] ); % mandatory
-pv = [fieldnames( s ), struct2cell( s )]'; % optional
-o = matlab.addons.toolbox.ToolboxOptions( f, id, pv{:} );
-o.ToolboxVersion = string( o.ToolboxVersion ); % g3079185
-
-% Remove markdown
-md = endsWith( o.ToolboxFiles, ".md" );
-o.ToolboxFiles(md) = [];
-
-% Package
-matlab.addons.toolbox.packageToolbox( o )
-fprintf( 1, "[+] %s\n", o.OutputFile );
-
-% Add license
-lic = fileread( fullfile( context.Plan.RootFolder, "LICENSE.txt" ) );
-mlAddonSetLicense( char( o.OutputFile ), struct( "type", 'BSD', "text", lic ) );
-
-end % packageToolbox
+end % versionPackage

@@ -1,13 +1,15 @@
-classdef FailOnSpecificWarningsPlugin < matlab.unittest.plugins.QualifyingPlugin & ...
+classdef FailOnSpecificWarningsPlugin < ...
+        matlab.unittest.plugins.QualifyingPlugin & ...
         matlab.unittest.plugins.Parallelizable
-    %FailOnSpecificWarningsPlugin - Fail tests that issue selected warnings
+    %FAILONSPECIFICWARNINGSPLUGIN Fail tests that issue selected warnings.
     %   PLUGIN = FailOnSpecificWarningsPlugin(IDENTIFIERS) creates a
     %   plugin that fails tests when code issues a warning whose identifier
     %   is listed in IDENTIFIERS. Warnings verified with VERIFYWARNING are
     %   ignored.
     %
     %   FailOnSpecificWarningsPlugin functions:
-    %       FailOnSpecificWarningsPlugin - Create plugin that fails on warnings
+    %       FailOnSpecificWarningsPlugin - Create plugin that fails on
+    %       warnings
     %
     %   FailOnSpecificWarningsPlugin properties:
     %       WarningIdentifiers - Warning identifiers that fail tests
@@ -17,36 +19,37 @@ classdef FailOnSpecificWarningsPlugin < matlab.unittest.plugins.QualifyingPlugin
     % Copyright 2026 The MathWorks, Inc.
 
     properties ( SetAccess = immutable )
-        WarningIdentifiers string % Warning identifiers that fail tests.
+        WarningIdentifiers(1, :) string
     end % properties ( SetAccess = immutable )
 
     properties ( Access = private )
-        Logger
-        LocalWarnings
-        TestClassSetupWarnings
-        SharedTestFixtureWarningsStack
+        Logger(:, 1) matlab.unittest.internal.constraints.WarningLogger
+        LocalWarnings(1, :) matlab.internal.diagnostic.Warning
+        TestClassSetupWarnings(1, :) matlab.internal.diagnostic.Warning
+        SharedTestFixtureWarningsStack(1, :) cell = {}
     end % properties ( Access = private )
 
     methods
 
-        function plugin = FailOnSpecificWarningsPlugin(identifiers)
+        function obj = FailOnSpecificWarningsPlugin( identifiers )
 
-            arguments
+            arguments ( Input )
                 identifiers {mustBeText}
-            end % arguments
+            end % arguments ( Input )
 
-            identifiers = string(identifiers);
+            identifiers = string( identifiers );
             identifiers = identifiers(:).';
-            validateWarningIdentifiers(identifiers);
+            validateWarningIdentifiers( identifiers );
 
-            plugin.WarningIdentifiers = identifiers;
-        end % constructor
+            obj.WarningIdentifiers = identifiers;
+
+        end % FailOnSpecificWarningsPlugin
 
     end % methods
 
     methods ( Hidden, Sealed )
 
-        function tf = supportsParallelThreadPool_(~)
+        function tf = supportsParallelThreadPool_( ~ )
 
             tf = true;
 
@@ -56,81 +59,102 @@ classdef FailOnSpecificWarningsPlugin < matlab.unittest.plugins.QualifyingPlugin
 
     methods ( Hidden, Access = protected )
 
-        function runTestSuite(plugin, pluginData)
+        function runTestSuite( obj, pluginData )
 
             import matlab.unittest.internal.ExpectedWarningsNotifier
             import matlab.unittest.internal.constraints.WarningLogger
 
-            plugin.Logger = WarningLogger;
-            plugin.resetSharedTestFixtureWarningsStack;
+            obj.Logger = WarningLogger;
+            obj.resetSharedFixtureWarnings();
 
-            expectedWarningsListener = ExpectedWarningsNotifier.createExpectedWarningsListener( ...
-                @plugin.recordExpectedWarning); %#ok<NASGU>
+            createListener = ...
+                @ExpectedWarningsNotifier.createExpectedWarningsListener;
 
-            runTestSuite@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
+            expectedWarningsListener = createListener( ...
+                @obj.recordExpectedWarning ); %#ok<NASGU>
+            runTestSuite@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
 
         end % runTestSuite
 
-        function fixture = createSharedTestFixture(plugin, pluginData)
+        function fixture = createSharedTestFixture( obj, pluginData )
 
-            fixture = createSharedTestFixture@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
-            plugin.initializeSharedFixtureWarningStackForNewSharedTestFixture;
+            fixture = createSharedTestFixture@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
+            obj.initializeSharedFixtureWarnings();
 
         end % createSharedTestFixture
 
-        function setupSharedTestFixture(plugin, pluginData)
+        function setupSharedTestFixture( obj, pluginData )
 
-            plugin.startLoggingWarnings;
+            obj.startLoggingWarnings();
             cleanup = matlab.unittest.internal.Teardownable;
-            cleanup.addTeardown(@()plugin.stopLoggingWarningsInSharedTestFixtureSetup);
-            setupSharedTestFixture@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
+            cleanup.addTeardown( ...
+                @() obj.recordSharedFixtureSetupWarnings() );
+            setupSharedTestFixture@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
 
         end % setupSharedTestFixture
 
-        function teardownSharedTestFixture(plugin, pluginData)
+        function teardownSharedTestFixture( obj, pluginData )
 
-            setupWarnings = plugin.peekSharedTestFixtureWarningsStack;
-            plugin.popSharedTestFixtureWarningsStack;
+            setupWarnings = obj.peekSharedFixtureWarnings();
+            obj.popSharedFixtureWarnings();
 
-            plugin.startLoggingWarnings;
-            teardownSharedTestFixture@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
-            teardownWarnings = plugin.stopLoggingWarnings;
+            obj.startLoggingWarnings();
+            teardownSharedTestFixture@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
+            teardownWarnings = obj.stopLoggingWarnings();
 
-            plugin.assertWarningFree(pluginData, [setupWarnings, teardownWarnings]);
+            obj.assertWarningFree( pluginData, [setupWarnings, ...
+                teardownWarnings] );
 
         end % teardownSharedTestFixture
 
-        function setupTestClass(plugin, pluginData)
+        function setupTestClass( obj, pluginData )
 
-            plugin.startLoggingWarnings;
+            obj.startLoggingWarnings();
             cleanup = matlab.unittest.internal.Teardownable;
-            cleanup.addTeardown(@()plugin.stopLoggingWarningsInTestClassSetup);
-            setupTestClass@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
+            cleanup.addTeardown( ...
+                @() obj.stopLoggingWarningsInTestClassSetup() );
+            setupTestClass@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
 
         end % setupTestClass
 
-        function teardownTestClass(plugin, pluginData)
+        function teardownTestClass( obj, pluginData )
 
-            plugin.startLoggingWarnings;
-            teardownTestClass@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
-            teardownWarnings = plugin.stopLoggingWarnings;
+            obj.startLoggingWarnings();
+            teardownTestClass@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
+            teardownWarnings = obj.stopLoggingWarnings();
 
-            warnings = [plugin.TestClassSetupWarnings, teardownWarnings];
-            plugin.verifyWarningFree(pluginData, warnings);
+            warnings = [obj.TestClassSetupWarnings, teardownWarnings];
+            obj.verifyWarningFree( pluginData, warnings );
 
         end % teardownTestClass
 
-        function setupTestMethod(plugin, pluginData)
+        function setupTestMethod( obj, pluginData )
 
-            plugin.startLoggingWarnings;
-            setupTestMethod@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
+            obj.startLoggingWarnings();
+            setupTestMethod@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
 
         end % setupTestMethod
 
-        function teardownTestMethod(plugin, pluginData)
+        function teardownTestMethod( obj, pluginData )
 
-            teardownTestMethod@matlab.unittest.plugins.QualifyingPlugin(plugin, pluginData);
-            plugin.verifyWarningFree(pluginData, plugin.stopLoggingWarnings);
+            teardownTestMethod@ ...
+                matlab.unittest.plugins.QualifyingPlugin( obj, ...
+                pluginData );
+            obj.verifyWarningFree( pluginData, obj.stopLoggingWarnings() );
 
         end % teardownTestMethod
 
@@ -138,136 +162,141 @@ classdef FailOnSpecificWarningsPlugin < matlab.unittest.plugins.QualifyingPlugin
 
     methods ( Access = private )
 
-        function startLoggingWarnings(plugin)
+        function startLoggingWarnings( obj )
 
             import matlab.internal.diagnostic.Warning
 
-            plugin.LocalWarnings = Warning.empty;
-            plugin.Logger.clear;
-            plugin.Logger.start;
+            obj.LocalWarnings = Warning.empty;
+            obj.Logger.clear();
+            obj.Logger.start();
 
         end % startLoggingWarnings
 
-        function warnings = stopLoggingWarnings(plugin)
+        function warnings = stopLoggingWarnings( obj )
 
-            plugin.Logger.stop;
-            plugin.makeWarningsLocal;
-            plugin.keepOnlySpecifiedWarnings;
-            warnings = plugin.LocalWarnings;
+            obj.Logger.stop();
+            obj.makeWarningsLocal();
+            obj.keepOnlySpecifiedWarnings();
+            warnings = obj.LocalWarnings;
 
         end % stopLoggingWarnings
 
-        function stopLoggingWarningsInSharedTestFixtureSetup(plugin)
+        function recordSharedFixtureSetupWarnings( obj )
 
-            warnings = plugin.stopLoggingWarnings;
-            plugin.replaceArrayAtTopOfSharedFixtureStack(warnings);
+            warnings = obj.stopLoggingWarnings();
+            obj.replaceSharedFixtureWarnings( warnings );
 
-        end % stopLoggingWarningsInSharedTestFixtureSetup
+        end % recordSharedFixtureSetupWarnings
 
-        function stopLoggingWarningsInTestClassSetup(plugin)
+        function stopLoggingWarningsInTestClassSetup( obj )
 
-            plugin.TestClassSetupWarnings = plugin.stopLoggingWarnings;
+            obj.TestClassSetupWarnings = obj.stopLoggingWarnings();
 
         end % stopLoggingWarningsInTestClassSetup
 
-        function recordExpectedWarning(plugin, expectedWarnings)
+        function recordExpectedWarning( obj, expectedWarnings )
 
-            plugin.makeWarningsLocal;
-            plugin.removeExpectedWarningsFromLocalWarnings(expectedWarnings);
+            obj.makeWarningsLocal();
+            obj.removeExpectedWarnings( expectedWarnings );
 
         end % recordExpectedWarning
 
-        function makeWarningsLocal(plugin)
+        function makeWarningsLocal( obj )
 
-            plugin.LocalWarnings = [plugin.LocalWarnings, plugin.Logger.Warnings];
-            plugin.Logger.clear;
+            obj.LocalWarnings = [obj.LocalWarnings, obj.Logger.Warnings];
+            obj.Logger.clear();
 
         end % makeWarningsLocal
 
-        function removeExpectedWarningsFromLocalWarnings(plugin, expectedWarnings)
+        function removeExpectedWarnings( obj, expectedWarnings )
 
-            plugin.LocalWarnings(ismember(plugin.LocalWarnings, expectedWarnings)) = [];
+            obj.LocalWarnings( ismember( obj.LocalWarnings, ...
+                expectedWarnings ) ) = [];
 
-        end % removeExpectedWarningsFromLocalWarnings
+        end % removeExpectedWarnings
 
-        function keepOnlySpecifiedWarnings(plugin)
+        function keepOnlySpecifiedWarnings( obj )
 
-            identifiers = string({plugin.LocalWarnings.identifier});
-            plugin.LocalWarnings(~ismember(identifiers, plugin.WarningIdentifiers)) = [];
+            identifiers = string( {obj.LocalWarnings.identifier} );
+            obj.LocalWarnings( ~ismember( identifiers, ...
+                obj.WarningIdentifiers ) ) = [];
 
         end % keepOnlySpecifiedWarnings
 
-        function assertWarningFree(plugin, pluginData, warnings)
+        function assertWarningFree( obj, pluginData, warnings )
 
             import matlab.unittest.internal.plugins.IsWarningFree
             import matlab.unittest.internal.plugins.WarningHistory
 
-            history = WarningHistory(pluginData.Name, warnings);
-            plugin.assertUsing(pluginData.QualificationContext, history, IsWarningFree);
+            history = WarningHistory( pluginData.Name, warnings );
+            obj.assertUsing( pluginData.QualificationContext, history, ...
+                IsWarningFree );
 
         end % assertWarningFree
 
-        function verifyWarningFree(plugin, pluginData, warnings)
+        function verifyWarningFree( obj, pluginData, warnings )
 
             import matlab.unittest.internal.plugins.IsWarningFree
             import matlab.unittest.internal.plugins.WarningHistory
 
-            history = WarningHistory(pluginData.Name, warnings);
-            plugin.verifyUsing(pluginData.QualificationContext, history, IsWarningFree);
+            history = WarningHistory( pluginData.Name, warnings );
+            obj.verifyUsing( pluginData.QualificationContext, history, ...
+                IsWarningFree );
 
         end % verifyWarningFree
 
-        function resetSharedTestFixtureWarningsStack(plugin)
+        function resetSharedFixtureWarnings( obj )
 
-            plugin.SharedTestFixtureWarningsStack = {};
+            obj.SharedTestFixtureWarningsStack = {};
 
-        end % resetSharedTestFixtureWarningsStack
+        end % resetSharedFixtureWarnings
 
-        function initializeSharedFixtureWarningStackForNewSharedTestFixture(plugin)
+        function initializeSharedFixtureWarnings( obj )
 
             import matlab.internal.diagnostic.Warning
 
-            plugin.SharedTestFixtureWarningsStack = [{Warning.empty(1, 0)}, ...
-                plugin.SharedTestFixtureWarningsStack];
+            obj.SharedTestFixtureWarningsStack = [{Warning.empty( 1, ...
+                0 )}, ...
+                obj.SharedTestFixtureWarningsStack];
 
-        end % initializeSharedFixtureWarningStackForNewSharedTestFixture
+        end % initializeSharedFixtureWarnings
 
-        function replaceArrayAtTopOfSharedFixtureStack(plugin, warnings)
+        function replaceSharedFixtureWarnings( obj, warnings )
 
-            plugin.SharedTestFixtureWarningsStack{1} = warnings;
+            obj.SharedTestFixtureWarningsStack{1} = warnings;
 
-        end % replaceArrayAtTopOfSharedFixtureStack
+        end % replaceSharedFixtureWarnings
 
-        function warnings = peekSharedTestFixtureWarningsStack(plugin)
+        function warnings = peekSharedFixtureWarnings( obj )
 
-            warnings = plugin.SharedTestFixtureWarningsStack{1};
+            warnings = obj.SharedTestFixtureWarningsStack{1};
 
-        end % peekSharedTestFixtureWarningsStack
+        end % peekSharedFixtureWarnings
 
-        function popSharedTestFixtureWarningsStack(plugin)
+        function popSharedFixtureWarnings( obj )
 
-            plugin.SharedTestFixtureWarningsStack(1) = [];
+            obj.SharedTestFixtureWarningsStack(1) = [];
 
-        end % popSharedTestFixtureWarningsStack
+        end % popSharedFixtureWarnings
 
     end % methods ( Access = private )
 
 end % classdef
 
-function validateWarningIdentifiers(identifiers)
+function validateWarningIdentifiers( identifiers )
 
-if isempty(identifiers)
-    error("FailOnSpecificWarningsPlugin:EmptyIdentifiers", ...
-        "Specify at least one warning identifier.");
+if isempty( identifiers )
+    error( "FailOnSpecificWarningsPlugin:EmptyIdentifiers", ...
+        "Specify at least one warning identifier." );
 end % if
 
-invalidIdentifiers = identifiers(strlength(identifiers) == 0 | ...
-    arrayfun(@(id)isempty(regexp(id, ...
-    "^[A-Za-z]\w*(?::[A-Za-z]\w*)+$", "once")), identifiers));
+invalidIdentifiers = identifiers( strlength( identifiers ) == 0 | ...
+    arrayfun( @( id )isempty( regexp( id, ...
+    "^[A-Za-z]\w*(?::[A-Za-z]\w*)+$", "once" ) ), identifiers ) );
 
-if ~isempty(invalidIdentifiers)
-    error("FailOnSpecificWarningsPlugin:InvalidIdentifier", ...
-        "Invalid warning identifier: %s", invalidIdentifiers(1));
+if ~isempty( invalidIdentifiers )
+    error( "FailOnSpecificWarningsPlugin:InvalidIdentifier", ...
+        "Invalid warning identifier: %s", invalidIdentifiers( 1 ) );
 end % if
 
 end % validateWarningIdentifiers

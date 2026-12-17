@@ -4,7 +4,7 @@ A custom MATLAB unit test fixture for managing the lifecycle of a Simulink model
 
 ## Overview
 
-`SimulinkModelFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture.html) designed to ensure a Simulink model is loaded for the duration of a unit test. If the model is not already loaded, the fixture loads it and automatically closes it after the test completes, ensuring a clean test environment.
+`SimulinkModelFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture-class.html) designed to ensure a Simulink model is loaded for the duration of a unit test. If the model is not already loaded, the fixture loads it and automatically closes it after the test completes, ensuring a clean test environment.
 
 ## Properties
 
@@ -17,41 +17,41 @@ A custom MATLAB unit test fixture for managing the lifecycle of a Simulink model
 ### `SimulinkModelFixture(modelName)`
 
 - **Description**: Constructs the fixture for a specific Simulink model.
-- **Input**:  
+- **Input**:
   - `modelName` (string): Name of the Simulink model to load.
 
 ```matlab
-fixture = SimulinkModelFixture("my_model"); 
+fixture = SimulinkModelFixture( "my_model" );
 ```
 
 ## Example
 
-```matlab
-classdef MySimulinkTest < matlab.unittest.TestCase
+```text
+classdef tMySimulink < matlab.unittest.TestCase
 
     methods ( Test )
 
         function tSimulinkModel( testCase )
-            
+
             % Add the fixture to the test
             fix = SimulinkModelFixture( "my_model" );
             testCase.applyFixture( fix );
-            
+
             % Verify the model is loaded
-            testCase.verifyTrue( bdIsLoaded("my_model") )
+            testCase.verifyTrue( bdIsLoaded( "my_model" ) )
 
-        end
+        end % tSimulinkModel
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
 
 ## Fixture Lifecycle
 
-- **Setup**:  
+- **Setup**:
   - Loads the specified Simulink model if it is not already loaded.
-- **Teardown**:  
+- **Teardown**:
   - Closes the model if it was loaded by the fixture, ensuring no side effects between tests.
 
 ## Compatibility

@@ -13,9 +13,6 @@ A custom MATLAB unit test constraint to verify that a specific property event (e
 | `EventSource`    | Read-only  | Handle to the source object for the property event.                                                            |
 | `PropertyName`   | Read-only  | Name of the property being monitored for the event.                                                            |
 | `EventName`      | Read-only  | Name of the property event (`"PreGet"`, `"PostGet"`, `"PreSet"`, or `"PostSet"`). Default is `"PostSet"`.      |
-| `Negated`        | Private    | Logical flag indicating whether the constraint is negated (used for `.not`).                                   |
-| `TestPassed`     | Private    | Logical flag indicating whether the test has passed (the event was notified).                                  |
-| `EvaluatedFunction` | Private | Function handle that has been evaluated.                                                                       |
 
 ## Constructor
 
@@ -29,21 +26,25 @@ A custom MATLAB unit test constraint to verify that a specific property event (e
 
 **Example:**
 
-```matlab
-c = NotifiesPropertyEvent(myObj, "MyProp", "PostSet"); 
+```text
+c = NotifiesPropertyEvent( myObj, "MyProp", "PostSet" );
 ```
 
 ## Usage Example
 
-```matlab
+Save each class below in a separate `.m` file whose name matches the class.
+
+```text
 classdef MyHandle < handle
 
     properties ( SetObservable )
         MyProp
-    end
+    end % properties ( SetObservable )
 
-end
+end % classdef
+```
 
+```text
 classdef tNotifiesPropertyEvent < matlab.unittest.TestCase
 
     methods ( Test )
@@ -51,33 +52,35 @@ classdef tNotifiesPropertyEvent < matlab.unittest.TestCase
         function tPropertyEventNotified( testCase )
 
             obj = MyHandle();
-            testCase.verifyThat(@setMyProp, ...
-                NotifiesPropertyEvent(obj, "MyProp", "PostSet"))
+            testCase.verifyThat( @setMyProp, ...
+                NotifiesPropertyEvent( obj, "MyProp", "PostSet" ) )
 
             function setMyProp()
                 obj.MyProp = 42;
-            end
+            end % setMyProp
 
-        end
+        end % tPropertyEventNotified
 
         function tPropertyEventNotNotified( testCase )
 
             obj = MyHandle();
-            testCase.verifyThat(@() disp("No property event"), ...
-                ~NotifiesPropertyEvent(obj, "MyProp", "PostSet"))
+            testCase.verifyThat( @() disp( "No property event" ), ...
+                ~NotifiesPropertyEvent( obj, "MyProp", "PostSet" ) )
 
-        end
+        end % tPropertyEventNotNotified
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
 
 ## Constraint Behavior
 
-- **Satisfied if**:  
+The constraint caches the result for the most recently evaluated function handle, so diagnostics do not call the function again. Use a new constraint to repeat an evaluation with the same handle. Negation with `~` changes the existing handle object; use separate instances for independent positive and negative checks.
+
+- **Satisfied if**:
   The provided function, when called, notifies the specified property event (e.g., `"PostSet"`) for the given property on the event source object.
-- **Negation**:  
+- **Negation**:
   Use `~` (`not`) to assert that the property event is **not** notified by the function.
 
 ## See Also

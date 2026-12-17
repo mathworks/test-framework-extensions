@@ -17,59 +17,60 @@ A custom MATLAB unit test constraint for asserting that a vector is equal to an 
 ## Constructor
 
 ### `IsEqualVector(vector)`
-### `IsEqualVector(vector, opts)`
+
+### `IsEqualVector(vector, "AbsTol", value, "RelTol", value)`
 
 - **Description**: Constructs the constraint to check that a given vector is equal to the expected vector (up to orientation), with optional tolerances.
 - **Inputs**:
   - `vector` (vector): The expected vector for comparison.
-  - `opts.AbsTol` ([`AbsoluteTolerance`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.constraints.absolutetolerance-class.html), optional): Absolute tolerance (default: 0).
-  - `opts.RelTol` ([`RelativeTolerance`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.constraints.relativetolerance-class.html), optional): Relative tolerance (default: 0).
+  - `AbsTol` ([`AbsoluteTolerance`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.constraints.absolutetolerance-class.html), optional): Absolute tolerance (default: 0).
+  - `RelTol` ([`RelativeTolerance`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.constraints.relativetolerance-class.html), optional): Relative tolerance (default: 0).
 
 ```matlab
-c = IsEqualVector([1 2 3]); % Must match [1 2 3] exactly, any orientation
-c = IsEqualVector([1 2 3], "AbsTol", 1e-5);
-c = IsEqualVector([1 2 3], "RelTol", 1e-3);
-c = IsEqualVector([1 2 3], "AbsTol", 1e-5, "RelTol", 1e-3); 
+c = IsEqualVector( [1 2 3] ); % Must match [1 2 3] exactly, any orientation
+c = IsEqualVector( [1 2 3], "AbsTol", 1e-5 );
+c = IsEqualVector( [1 2 3], "RelTol", 1e-3 );
+c = IsEqualVector( [1 2 3], "AbsTol", 1e-5, "RelTol", 1e-3 );
 ```
 
 ## Example
 
-```matlab
+```text
 classdef tIsEqualVector < matlab.unittest.TestCase
 
     methods ( Test )
 
         function tEqualRegardlessOfOrientation( testCase )
 
-            testCase.verifyThat([1 2 3], IsEqualVector([1; 2; 3]))
-            testCase.verifyThat([1; 2; 3], IsEqualVector([1 2 3]))
+            testCase.verifyThat( [1 2 3], IsEqualVector( [1; 2; 3] ) )
+            testCase.verifyThat( [1; 2; 3], IsEqualVector( [1 2 3] ) )
 
-        end
+        end % tEqualRegardlessOfOrientation
 
         function tWithTolerance( testCase )
 
-            testCase.verifyThat([1.0001 2.0001 3.0001], ...
-                IsEqualVector([1 2 3], "AbsTol", 1e-3)
+            testCase.verifyThat( [1.0001 2.0001 3.0001], ...
+                IsEqualVector( [1 2 3], "AbsTol", 1e-3 ) )
 
-        end
+        end % tWithTolerance
 
         function tFail( testCase )
 
-            testCase.verifyThat([1 2 4], IsEqualVector([1 2 3]))
+            testCase.verifyThat( [1 2 4], ~IsEqualVector( [1 2 3] ) )
 
-        end
+        end % tFail
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
 
 ## Constraint Behavior
 
-- **Satisfied if**:  
+- **Satisfied if**:
   The actual value is a vector, and all its elements match the expected vector (regardless of row or column orientation), within the specified absolute and/or relative tolerances.
-- **Not satisfied if**:  
-  The actual value is not a vector, or any element differs from the expected value by more than the allowed tolerance.
+- **Not satisfied if**:
+  Any element differs from the expected value by more than the allowed tolerance, or the vectors have different lengths. A nonvector actual value raises `IsEqualVector:ActualNotVector`.
 
 ## See Also
 

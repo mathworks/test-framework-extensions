@@ -5,8 +5,7 @@ Convenience aliases for commonly used MATLAB testing classes.
 ## Available Aliases
 
 * [`Testable`](Testable.md) - alias for
-  [`matlab.uitest.TestCase`](
-  https://www.mathworks.com/help/matlab/ref/matlab.uitest.testcase-class.html)
+  [`matlab.uitest.TestCase`](https://www.mathworks.com/help/matlab/ref/matlab.uitest.testcase-class.html)
 
 ## See Also
 

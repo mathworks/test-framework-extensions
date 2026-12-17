@@ -12,9 +12,6 @@ A custom MATLAB unit test constraint to verify that a specified event has been n
 |--------------------|------------|---------------------------------------------------------------------------------------------------|
 | `EventSource`      | Read-only  | Handle to the source of the event.                                                                |
 | `EventName`        | Read-only  | Name of the event to listen for.                                                                  |
-| `Negated`          | Private    | Logical flag for the constraint being negated (used for `not`).                                   |
-| `TestPassed`       | Private    | Flag indicating whether the test has passed.                                                      |
-| `EvaluatedFunction`| Private    | Function handle that has been evaluated.                                                          |
 
 ## Constructor
 
@@ -27,31 +24,35 @@ A custom MATLAB unit test constraint to verify that a specified event has been n
 
 **Example:**
 
-```matlab
-c = NotifiesEvent(myObj, "MyEvent"); 
+```text
+c = NotifiesEvent( myObj, "MyEvent" );
 ```
 
 ## Usage Example
 
-```matlab
+Save each class below in a separate `.m` file whose name matches the class.
+
+```text
 classdef MyHandle < handle
 
     events ( NotifyAccess = private )
         MyEvent
-    end
+    end % events ( NotifyAccess = private )
 
     methods
 
         function trigger( obj )
 
-            obj.notify( "MyEvent")
+            obj.notify( "MyEvent" )
 
-        end
+        end % trigger
 
-    end
+    end % methods
 
-end
+end % classdef
+```
 
+```text
 classdef tNotifiesEvent < matlab.unittest.TestCase
 
     methods ( Test )
@@ -59,26 +60,31 @@ classdef tNotifiesEvent < matlab.unittest.TestCase
         function tEventNotified( testCase )
 
             obj = MyHandle();
-            testCase.verifyThat(@() obj.trigger(), NotifiesEvent(obj, "MyEvent"))
+            testCase.verifyThat( @() obj.trigger(), NotifiesEvent( obj, ...
+                "MyEvent" ) )
 
-        end
+        end % tEventNotified
 
         function tEventNotNotified( testCase )
 
             obj = MyHandle();
-            testCase.verifyThat(@() disp("no event"), ~NotifiesEvent(obj, "MyEvent"))
+            testCase.verifyThat( @() disp( "no event" ), ...
+                ~NotifiesEvent( obj, "MyEvent" ) )
 
-        end
+        end % tEventNotNotified
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
+
 ## Constraint Behavior
 
-- **Satisfied if**:  
+The constraint caches the result for the most recently evaluated function handle, so diagnostics do not call the function again. Use a new constraint to repeat an evaluation with the same handle. Negation with `~` changes the existing handle object; use separate instances for independent positive and negative checks.
+
+- **Satisfied if**:
   The provided function, when called, notifies the specified event on the given event source handle.
-- **Negation**:  
+- **Negation**:
   Use `~` (`not`) to assert that the event is **not** notified by the function.
 
 ## See Also

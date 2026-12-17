@@ -4,7 +4,7 @@ A custom MATLAB unit test fixture for managing the lifecycle of a `uigridlayout`
 
 ## Overview
 
-`GridLayoutFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture.html) designed to create and clean up a `uigridlayout` for use in unit tests. It enables tests to use a new grid layout, optionally configured via name-value arguments, and ensures the grid layout is deleted after the test completes.
+`GridLayoutFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture-class.html) designed to create and clean up a `uigridlayout` for use in unit tests. It enables tests to use a new grid layout, optionally configured via name-value arguments, and ensures the grid layout is deleted after the test completes.
 
 ## Properties
 
@@ -17,41 +17,43 @@ A custom MATLAB unit test fixture for managing the lifecycle of a `uigridlayout`
 
 ### `GridLayoutFixture(name, value, ...)`
 
-- **Description**: Constructs the fixture, optionally accepting name-value pairs for grid layout creation.  
+- **Description**: Constructs the fixture, optionally accepting name-value pairs for grid layout creation.
 - **Input**:  Name-value pairs corresponding to `matlab.ui.container.GridLayout` properties.
 
 ```matlab
-fixture = GridLayoutFixture("RowHeight", "1x", "ColumnWidth", ["fit", "1x"]); 
+fixture = GridLayoutFixture( "RowHeight", "1x", "ColumnWidth", ["fit", ...
+    "1x"] );
 ```
 
 ## Example
 
-```matlab
-classdef MyUITest < TestCase
+```text
+classdef tMyUI < matlab.unittest.TestCase
 
-    methods(Test)
+    methods ( Test )
 
-        function tGridLayout(testCase)
-            
+        function tGridLayout( testCase )
+
             % Add the fixture to the test
             fix = GridLayoutFixture();
             testCase.applyFixture( fix );
-            
-            % Access the figure handle
+
+            % Access the grid layout handle
             layout = fix.GridLayout;
             testCase.verifyTrue( isvalid( layout ) )
 
-        end
+        end % tGridLayout
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
+
 ## Fixture Lifecycle
 
-- **Setup**:  
+- **Setup**:
   - Creates a new `uigridlayout` object with the specified properties.
-- **Teardown**:  
+- **Teardown**:
   - Deletes the created grid layout to ensure no side effects between tests.
 
 ## See Also

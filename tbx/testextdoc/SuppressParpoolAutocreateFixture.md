@@ -4,7 +4,7 @@ A custom MATLAB unit test fixture for suppressing automatic parallel pool (`parp
 
 ## Overview
 
-`SuppressParpoolAutocreateFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture.html) designed to temporarily disable the automatic creation of a parallel pool (`parpool`) for the duration of a unit test. It stores the original `AutoCreate` setting and restores it after the test, ensuring the test does not affect the user's parallel environment.
+`SuppressParpoolAutocreateFixture` is a subclass of [`matlab.unittest.fixtures.Fixture`](https://www.mathworks.com/help/matlab/ref/matlab.unittest.fixtures.fixture-class.html) designed to temporarily disable the automatic creation of a parallel pool (`parpool`) for the duration of a unit test. It stores the original `AutoCreate` setting and restores it after the test, ensuring the test does not affect the user's parallel environment.
 
 ## Properties
 
@@ -19,41 +19,41 @@ A custom MATLAB unit test fixture for suppressing automatic parallel pool (`parp
 - **Description**: Constructs the fixture and prepares to suppress automatic parallel pool creation.
 
 ```matlab
-fixture = SuppressParpoolAutocreateFixture(); 
+fixture = SuppressParpoolAutocreateFixture();
 ```
 
 ## Example
 
-```matlab
-classdef MyParallelTest < matlab.unittest.TestCase
+```text
+classdef tMyParallel < matlab.unittest.TestCase
 
-    methods( Test )
+    methods ( Test )
 
         function tNoAutoParpool( testCase )
-            
+
             % Add the fixture to the test
             fix = SuppressParpoolAutocreateFixture();
             testCase.applyFixture( fix );
-            
+
             % Verify automatic pool creation is disabled
             ps = parallel.Settings();
             testCase.verifyFalse( ps.Pool.AutoCreate )
 
-        end
+        end % tNoAutoParpool
 
-    end
+    end % methods ( Test )
 
-end 
+end % classdef
 ```
 
 ## Fixture Lifecycle
 
-- **Setup**:  
+- **Setup**:
   - Deletes any existing parallel pool.
   - Stores the current value of `parallel.Settings().Pool.AutoCreate`.
   - Sets `AutoCreate` to `false` to suppress automatic pool creation.
-- **Teardown**:  
-  - Restores the original `AutoCreate` value.
+- **Teardown**:
+  - Restores the original `AutoCreate` value. A pool deleted during setup is not recreated.
 
 ## See Also
 

@@ -1,17 +1,20 @@
 classdef DummyEventSource < handle
+    %DUMMYEVENTSOURCE Test helper class.
+
+    % Copyright 2026 The MathWorks, Inc.
 
     events ( NotifyAccess = private )
         TestEvent
-    end
+    end % events ( NotifyAccess = private )
 
     methods
 
-        function triggerEvent(obj, eventName, eventData)
+        function triggerEvent( obj, eventName, eventData )
 
-            notify(obj, eventName, eventData)
+            notify( obj, eventName, eventData )
 
-        end
+        end % triggerEvent
 
-    end
+    end % methods
 
-end
+end % classdef

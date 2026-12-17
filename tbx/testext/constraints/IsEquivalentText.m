@@ -5,56 +5,56 @@ classdef IsEquivalentText < matlab.unittest.constraints.BooleanConstraint
     %vectors.
 
     % Copyright 2026 The MathWorks, Inc.
-    
+
     properties ( SetAccess = private )
         % Test array with the expected value.
-        ArrayWithExpectedValue
+        ArrayWithExpectedValue(:, 1) string
     end % properties ( SetAccess = private )
-    
+
     methods
-        
-        function constraint = IsEquivalentText( txt )
-            
+
+        function obj = IsEquivalentText( txt )
+
             % Check and assign the constructor input arguments.
-            arguments
+            arguments ( Input )
                 % The test array (convertible to string).
                 txt(:, :) string
-            end % arguments
-            
-            constraint.ArrayWithExpectedValue = txt(:);
-            
-        end % constructor
-        
-        function tf = satisfiedBy( constraint, actual )
-            
-            tf = constraint.arrayMatchesExpected( actual );
-            
+            end % arguments ( Input )
+
+            obj.ArrayWithExpectedValue = txt(:);
+
+        end % IsEquivalentText
+
+        function tf = satisfiedBy( obj, actual )
+
+            tf = obj.isArrayMatchingExpected( actual );
+
         end % satisfiedBy
-        
-        function diag = getDiagnosticFor( constraint, actual )
-            
+
+        function diag = getDiagnosticFor( obj, actual )
+
             % Format a string diagnostic for the constraint.
-            if constraint.arrayMatchesExpected( actual )
+            if obj.isArrayMatchingExpected( actual )
                 status = "passed.";
             else
                 status = "failed.";
             end % if
-            
+
             diag = matlab.unittest.diagnostics.StringDiagnostic( ...
                 "IsEquivalentText " + status );
-            
+
         end % getDiagnosticFor
-        
+
     end % methods
-    
+
     methods ( Access = protected )
-        
-        function diag = getNegativeDiagnosticFor( constraint, actual )
-            
+
+        function diag = getNegativeDiagnosticFor( obj, actual )
+
             % Format a negative string diagnostic for the constraint.
             import matlab.unittest.diagnostics.StringDiagnostic
-            
-            if constraint.arrayMatchesExpected( actual )
+
+            if obj.isArrayMatchingExpected( actual )
                 diag = StringDiagnostic( sprintf( ...
                     "Negated IsEquivalentText failed.\nActual and " + ...
                     "expected values were the same but should not" + ...
@@ -63,15 +63,15 @@ classdef IsEquivalentText < matlab.unittest.constraints.BooleanConstraint
                 diag = ...
                     StringDiagnostic( "Negated IsEquivalentText passed." );
             end % if
-            
+
         end % getNegativeDiagnosticFor
-        
+
     end % methods ( Access = protected )
-    
+
     methods ( Access = private )
-        
-        function tf = arrayMatchesExpected( constraint, actual )
-            
+
+        function tf = isArrayMatchingExpected( obj, actual )
+
             % Convert the actual value to a column vector of strings. Deal
             % with char matrices separately.
             if ischar( actual ) && ~isrow( actual )
@@ -81,17 +81,17 @@ classdef IsEquivalentText < matlab.unittest.constraints.BooleanConstraint
             end % if
 
             actual = actual(:);
-            
+
             % Create an IsEqualTo constraint.
             iseqto = matlab.unittest.constraints.IsEqualTo( ...
-                constraint.ArrayWithExpectedValue );
-            
+                obj.ArrayWithExpectedValue );
+
             % Does the actual value satisfy the constraint, when converted
             % to a string column?
             tf = iseqto.satisfiedBy( actual(:) );
-            
-        end % arrayMatchesExpected
-        
+
+        end % isArrayMatchingExpected
+
     end % methods ( Access = private )
-    
+
 end % classdef

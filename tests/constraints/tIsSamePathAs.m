@@ -1,96 +1,111 @@
 classdef tIsSamePathAs < matlab.unittest.TestCase
-    
-    methods (Test)
-        
-        function equalStringsPass(this)
-            
+    %TISSAMEPATHAS Tests for IsSamePathAs.
+
+    % Copyright 2026 The MathWorks, Inc.
+
+    methods ( Test )
+
+        function tEqualStringsPass( testCase )
+
             p = "C:\Users";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat(p,c)
-            
-        end
-        
-        function charAndStringComparisonPasses(this)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( p, c )
+
+        end % tEqualStringsPass
+
+        function tCharAndStringComparisonPasses( testCase )
+
             p = "C:\Users";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat(char(p),c)
-            
-        end
-        
-        function trailingSlashIgnored(this)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( char( p ), c )
+
+        end % tCharAndStringComparisonPasses
+
+        function tTrailingSlashIgnored( testCase )
+
             p = "C:\Users";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat("C:\Users\",c)
-            
-        end
-        
-        function invariantToFolderSeparators(this)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( "C:\Users\", c )
+
+        end % tTrailingSlashIgnored
+
+        function tInvariantToFolderSeparators( testCase )
+
             p = "C:\Users";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat("C:/Users",c)
-            
-        end
-        
-        function differentPathsFail(this)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( "C:/Users", c )
+
+        end % tInvariantToFolderSeparators
+
+        function tDifferentPathsFail( testCase )
+
             p = "C:\Users";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat("C:\Foo",~c)
-            
-        end
-        
-        function windowsIsCaseInsensitive(this)
-            
-            this.assumeTrue(ispc)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( "C:\Foo", ~c )
+
+        end % tDifferentPathsFail
+
+        function tWindowsIsCaseInsensitive( testCase )
+
+            testCase.assumeTrue( ispc )
+
             p = "C:\Users";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat("C:\USERS",c)
-            
-        end
-        
-        function nonWindowsIsCaseSensitive(this)
-            
-            this.assumeFalse(ispc)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( "C:\USERS", c )
+
+        end % tWindowsIsCaseInsensitive
+
+        function tNonWindowsIsCaseSensitive( testCase )
+
+            testCase.assumeFalse( ispc )
+
             p = "C:\Users";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat("C:\USERS",~c)
-            
-        end
-        
-    end
-    
-    methods (Test)
-        
-        function equalFilePathsPass(this)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( "C:\USERS", ~c )
+
+        end % tNonWindowsIsCaseSensitive
+
+        function tFailureDiagnosticUsesUnitTestDiagnostic( testCase )
+
+            constraint = IsSamePathAs( "expected/folder" );
+            diagnostic = constraint.getDiagnosticFor( "actual/folder" );
+            testCase.verifyClass( diagnostic, ...
+                "matlab.unittest.diagnostics.StringDiagnostic" )
+            diagnostic.diagnose()
+            testCase.verifyTrue( contains( diagnostic.DiagnosticText, ...
+                "Expected value: expected/folder" ) )
+
+        end % tFailureDiagnosticUsesUnitTestDiagnostic
+
+    end % methods ( Test )
+
+    methods ( Test )
+
+        function tEqualFilePathsPass( testCase )
+
             p = "C:\Users\file.txt";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat(p,c)
-            
-        end
-        
-        function invariantToSeparatorsInFilePath(this)
-            
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( p, c )
+
+        end % tEqualFilePathsPass
+
+        function tInvariantToSeparatorsInFilePath( testCase )
+
             p = "C:\Users\file.txt";
-            c = IsSamePathAs(p);
-            
-            this.verifyThat("C:/Users/file.txt",c)
-            
-        end
-        
-    end
-    
-end
+            c = IsSamePathAs( p );
+
+            testCase.verifyThat( "C:/Users/file.txt", c )
+
+        end % tInvariantToSeparatorsInFilePath
+
+    end % methods ( Test )
+
+end % classdef

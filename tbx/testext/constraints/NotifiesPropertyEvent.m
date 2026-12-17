@@ -1,6 +1,6 @@
 classdef NotifiesPropertyEvent < ...
         matlab.unittest.constraints.Constraint & handle
-    %NOTIFIESPROPERTYEVENT Constraint to verify that a property event has 
+    %NOTIFIESPROPERTYEVENT Constraint to verify that a property event has
     %been notified.
 
     % Copyright 2026 The MathWorks, Inc.
@@ -21,14 +21,14 @@ classdef NotifiesPropertyEvent < ...
         Negated(1, 1) logical = false()
         % Logical flag for the test passing or failing.
         TestPassed(1, :) logical ...
-            {mustBeScalarOrEmpty} = logical.empty( 1, 0 )
+            {mustBeScalarOrEmpty} = logical.empty(1, 0)
         % Function to evaluate.
         EvaluatedFunction(1, :) function_handle {mustBeScalarOrEmpty}
     end % properties ( Access = private )
 
     methods
 
-        function constraint = NotifiesPropertyEvent( eventSource, ...
+        function obj = NotifiesPropertyEvent( eventSource, ...
                 propertyName, eventName )
             %NOTIFIESPROPERTYEVENT Constructor, accepting the event source,
             %property name, and event name.
@@ -39,38 +39,38 @@ classdef NotifiesPropertyEvent < ...
                 eventName(1, 1) string ...
                     {mustBeMember( eventName, ["PreGet", "PostGet", ...
                     "PreSet", "PostSet"] )} = "PostSet"
-            end % arguments
+            end % arguments ( Input )
 
-            constraint.EventSource = eventSource;
-            constraint.PropertyName = propertyName;
-            constraint.EventName = eventName;
+            obj.EventSource = eventSource;
+            obj.PropertyName = propertyName;
+            obj.EventName = eventName;
 
-        end % constructor
+        end % NotifiesPropertyEvent
 
-        function tf = satisfiedBy( constraint, fcnToCall )
+        function tf = satisfiedBy( obj, fcnToCall )
 
-            if ~constraint.Negated
-                tf = constraint.evaluateConstraint( fcnToCall );
+            if ~obj.Negated
+                tf = obj.evaluateConstraint( fcnToCall );
             else
-                tf = ~constraint.evaluateConstraint( fcnToCall );
+                tf = ~obj.evaluateConstraint( fcnToCall );
             end % if
 
         end % satisfiedBy
 
-        function diag = getDiagnosticFor( constraint, fcn )
+        function diag = getDiagnosticFor( obj, fcn )
 
-            if ~constraint.Negated
+            if ~obj.Negated
 
-                constraint.evaluateConstraint( fcn );
-                fcnName = func2str( constraint.EvaluatedFunction );
+                obj.evaluateConstraint( fcn );
+                fcnName = func2str( obj.EvaluatedFunction );
 
-                if constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
-                        " for property " + constraint.PropertyName + ...
+                if obj.TestPassed
+                    str = "Event " + obj.EventName + ...
+                        " for property " + obj.PropertyName + ...
                         " was notified by " + fcnName + ".";
-                elseif ~constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
-                        " for property " + constraint.PropertyName + ...
+                elseif ~obj.TestPassed
+                    str = "Event " + obj.EventName + ...
+                        " for property " + obj.PropertyName + ...
                         " was not notified by " + fcnName + ".";
                 else
                     str = "The test has not been run yet";
@@ -80,36 +80,36 @@ classdef NotifiesPropertyEvent < ...
 
             else
 
-                diag = getNegativeDiagnosticFor( constraint, fcn );
+                diag = getNegativeDiagnosticFor( obj, fcn );
 
             end % if
 
         end % getDiagnosticFor
 
-        function constraint = not( constraint )
+        function obj = not( obj )
 
-            constraint.Negated = ~constraint.Negated;
+            obj.Negated = ~obj.Negated;
 
-        end % not (~)
+        end % not
 
     end % methods
 
     methods ( Access = protected )
 
-        function diag = getNegativeDiagnosticFor( constraint, fcn )
+        function diag = getNegativeDiagnosticFor( obj, fcn )
 
-            if constraint.Negated
+            if obj.Negated
 
-                constraint.evaluateConstraint( fcn );
-                fcnName = string( char( constraint.EvaluatedFunction ) );
+                obj.evaluateConstraint( fcn );
+                fcnName = func2str( obj.EvaluatedFunction );
 
-                if ~constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
-                        " for property " + constraint.PropertyName + ...
+                if ~obj.TestPassed
+                    str = "Event " + obj.EventName + ...
+                        " for property " + obj.PropertyName + ...
                         " was not notified by " + fcnName + ".";
-                elseif constraint.TestPassed
-                    str = "Event " + constraint.EventName + ...
-                        " for property " + constraint.PropertyName + ...
+                elseif obj.TestPassed
+                    str = "Event " + obj.EventName + ...
+                        " for property " + obj.PropertyName + ...
                         " was notified by " + fcnName + ".";
                 else
                     str = "The test has not been run yet.";
@@ -119,7 +119,7 @@ classdef NotifiesPropertyEvent < ...
 
             else
 
-                diag = getDiagnosticFor( constraint, fcn );
+                diag = getDiagnosticFor( obj, fcn );
 
             end % if
 
@@ -129,13 +129,13 @@ classdef NotifiesPropertyEvent < ...
 
     methods ( Access = private )
 
-        function tf = evaluateConstraint( constraint, fcnToCall )
+        function tf = evaluateConstraint( obj, fcnToCall )
 
             % If the function has already been evaluated with this function
             % handle, don't re-evaluate.
-            if ~isempty( constraint.EvaluatedFunction ) && ...
-                    isequal( constraint.EvaluatedFunction, fcnToCall )
-                tf = constraint.TestPassed;
+            if ~isempty( obj.EvaluatedFunction ) && ...
+                isequal( obj.EvaluatedFunction, fcnToCall )
+                tf = obj.TestPassed;
                 return
             end % if
 
@@ -144,15 +144,17 @@ classdef NotifiesPropertyEvent < ...
 
             % Add a listener to the event source for the desired property
             % event.
-            listener( constraint.EventSource, constraint.PropertyName, ...
-                constraint.EventName, @onEventReceived );
+            eventListener = listener( obj.EventSource, ...
+                obj.PropertyName, ...
+                obj.EventName, @onEventReceived );
+            listenerCleanup = onCleanup( @() delete( eventListener ) );
 
             % Run the function.
             fcnToCall();
 
             % Store the result.
-            constraint.TestPassed = tf;
-            constraint.EvaluatedFunction = fcnToCall;
+            obj.TestPassed = tf;
+            obj.EvaluatedFunction = fcnToCall;
 
             function onEventReceived( ~, ~ )
 

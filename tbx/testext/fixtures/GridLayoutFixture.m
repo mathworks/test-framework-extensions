@@ -13,31 +13,31 @@ classdef GridLayoutFixture < matlab.unittest.fixtures.Fixture
 
     methods
 
-        function fixture = GridLayoutFixture( namedArgs )
-            %GRIDLAYOUTFIXTURE Construct the GridLayoutFixture, given 
-            %optional figure name-value pair arguments.
+        function obj = GridLayoutFixture( namedArgs )
+            %GRIDLAYOUTFIXTURE Construct the GridLayoutFixture, given
+            %optional grid layout name-value pair arguments.
 
             arguments ( Input )
                 namedArgs.?matlab.ui.container.GridLayout
             end % arguments ( Input )
 
             % Record the grid layout creation arguments.
-            fixture.GridLayoutArguments = namedArgs;
+            obj.GridLayoutArguments = namedArgs;
 
             % Add descriptions.
-            fixture.SetupDescription = "Create a new uigridlayout.";
-            fixture.TeardownDescription = "Delete the uigridlayout.";
+            obj.SetupDescription = "Create a new uigridlayout.";
+            obj.TeardownDescription = "Delete the uigridlayout.";
 
-        end % constructor
+        end % GridLayoutFixture
 
-        function setup( fixture )
+        function setup( obj )
 
-            % Create a new figure.
-            fixture.GridLayout = ...
-                uigridlayout( fixture.GridLayoutArguments );
+            % Create a new grid layout.
+            obj.GridLayout = ...
+                uigridlayout( obj.GridLayoutArguments );
 
             % Define the teardown action.
-            fixture.addTeardown( @() delete( fixture.GridLayout ) )
+            obj.addTeardown( @delete, obj.GridLayout )
 
         end % setup
 
@@ -45,9 +45,9 @@ classdef GridLayoutFixture < matlab.unittest.fixtures.Fixture
 
     methods ( Access = protected )
 
-        function tf = isCompatible( fixture1, fixture2 )
+        function tf = isCompatible( obj, otherObj )
 
-            tf = fixture1.GridLayout == fixture2.GridLayout;
+            tf = obj.GridLayout == otherObj.GridLayout;
 
         end % isCompatible
 
