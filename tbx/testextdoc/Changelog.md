@@ -2,6 +2,8 @@
 
 ## Version 1.0.9
 
+* Added `DoesNotIssueWarnings` for checking selected warnings at a test
+  point, and documented how warning checks differ from suite plugins.
 * Converted the MATLAB project and packaging metadata to `matlab.toml`.
 * Updated CI with additional MATLAB releases and gated releases on tests.
 * Updated build checks, impacted tests, and test and coverage reports.

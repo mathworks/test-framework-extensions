@@ -17,14 +17,8 @@ jobs:
     strategy:
       matrix:
         platform: [ubuntu-latest, windows-latest]
-        matlab-version:
-          - R2023b
-          - R2024b
-          - R2025a
-          - R2025b
-          - R2026a
-          - R2026b
-          - latest-including-prerelease
+        matlab-version: [R2023b, R2024a, R2024b, R2025a, R2025b,
+          R2026a, R2026b, latest-including-prerelease]
     runs-on: ${{ matrix.platform }}
     continue-on-error: false
     steps:
@@ -62,30 +56,40 @@ jobs:
             results = run(suite);
             assertSuccess(results);
 
+  # Package and release the toolbox after the test matrix passes.
   package-and-release-toolbox:
     needs: run-tests
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+
+    # Allow the release step to upload the toolbox asset.
     permissions:
       contents: write
+
+    # Authenticate the documentation build dependency.
     env:
       DOCMAKER_GITHUB_TOKEN: ${{ secrets.DOCMAKER_GITHUB_TOKEN }}
+
     steps:
+      # Check out the source for the tagged release.
       - name: Check out the repository
         uses: actions/checkout@v7
 
+      # Read the package version from the release tag.
       - name: Extract version from tag
         shell: bash
         run: |
           TOOLBOX_VERSION="${GITHUB_REF_NAME#v}"
           echo "TOOLBOX_VERSION=$TOOLBOX_VERSION" >> $GITHUB_ENV
 
+      # Provide a display for documentation figures and UI tests.
       - name: Start a display server
         run: |
           sudo apt-get install -y xvfb
           Xvfb :99 &
           echo "DISPLAY=:99" >> $GITHUB_ENV
 
+      # Use R2026b for the TOML project and packaging tasks.
       - name: Set up MATLAB on the runner
         uses: matlab-actions/setup-matlab@v3
         with:
@@ -95,46 +99,60 @@ jobs:
             Parallel_Computing_Toolbox
           release: R2026b
 
+      # Build the toolbox and prepare the release notes.
       - name: Package toolbox
         uses: matlab-actions/run-command@v3
         with:
           command: |
-            toolboxFile = websave("MATLAB_DocMaker.mltbx", ...
+            % Install the documentation build dependency.
+            toolboxFile = websave( "MATLAB_DocMaker.mltbx", ...
                 "https://github.com/mathworks/docmaker/" + ...
-                "releases/latest/download/MATLAB_DocMaker.mltbx");
-            fileCleanup = onCleanup(@() delete(toolboxFile));
-            matlab.addons.install(toolboxFile, "overwrite");
-            openProject("matlab.toml");
+                "releases/latest/download/MATLAB_DocMaker.mltbx" );
+            fileCleanup = onCleanup( @() delete( toolboxFile ) );
+            matlab.addons.install( toolboxFile, "overwrite" );
 
-            logLines = readlines("tbx/testextdoc/Changelog.md");
-            heading = "## Version " + getenv("TOOLBOX_VERSION");
-            startIdx = find(logLines == heading);
-            assert(isscalar(startIdx), ...
+            % Open the MATLAB project.
+            openProject( "matlab.toml" );
+
+            % Find the release notes for the tagged version.
+            logLines = readlines( "tbx/testextdoc/Changelog.md" );
+            heading = "## Version " + getenv( "TOOLBOX_VERSION" );
+            startIdx = find( logLines == heading );
+            assert( isscalar( startIdx ), ...
                 "testext:release:InvalidChangelog", ...
                 "Expected exactly one changelog section for %s.", ...
-                heading);
-            nextIdx = find(startsWith(logLines, "## Version ") ...
-                & (1:numel(logLines))' > startIdx, 1);
-            endIdx = numel(logLines);
-            if ~isempty(nextIdx)
+                heading );
+
+            % Find the end of the release notes.
+            nextIdx = find( startsWith( logLines, "## Version " ) ...
+                & (1:numel( logLines ))' > startIdx, 1 );
+            endIdx = numel( logLines );
+            if ~isempty( nextIdx )
                 endIdx = nextIdx - 1;
-            end
-            releaseNotes = join(logLines(startIdx:endIdx), newline());
+            end % if
+
+            % Write the release notes to a temporary file.
+            releaseNotes = join( logLines(startIdx:endIdx), newline() );
             tempFile = "ReleaseNotes.txt";
-            writelines(releaseNotes, tempFile)
+            writelines( releaseNotes, tempFile )
+
+            % Export the release notes to the GitHub environment.
             delimiter = "EOF_" + matlab.lang.internal.uuid();
-            systemCommand = sprintf([ ...
+            systemCommand = sprintf( [ ...
                 'echo "RELEASE_NOTES<<%s" >> $GITHUB_ENV && ', ...
                 'cat "%s" >> $GITHUB_ENV && ', ...
-                'echo "%s" >> $GITHUB_ENV'], ...
-                delimiter, tempFile, delimiter);
-            status = system(systemCommand);
-            assert(status == 0, "testext:release:WriteReleaseNotesFailed", ...
-                "Could not write release notes to GITHUB_ENV.");
-            delete(tempFile)
+                'echo "%s" >> $GITHUB_ENV' ], ...
+                delimiter, tempFile, delimiter );
+            status = system( systemCommand );
+            assert( status == 0, ...
+                "testext:release:WriteReleaseNotesFailed", ...
+                "Could not write release notes to GITHUB_ENV." );
+            delete( tempFile )
 
+            % Build the toolbox package.
             buildtool package
 
+      # Publish the toolbox asset with the tagged release notes.
       - name: Release toolbox
         uses: softprops/action-gh-release@v3
         with:

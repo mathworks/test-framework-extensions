@@ -5,6 +5,7 @@ The Test Framework Extensions toolbox provides custom [constraints](https://www.
 ### [Constraints](Constraints.md)
 
 * [`DatetimeTolerance`](DatetimeTolerance.md) - allow non-exact matching of datetimes and durations.
+* [`DoesNotIssueWarnings`](DoesNotIssueWarnings.md) - check that a function call avoids selected warnings.
 * [`HasStringLengthLessThan`](HasStringLengthLessThan.md) - check that string length is less than a set value.
 * [`IsEqualVector`](IsEqualVector.md) - are two vectors equal irrespective of row or column orientation.
 * [`IsEquivalentText`](IsEquivalentText.md) - is text equal irrespective of `string`, `char`, or `cellstr` type.

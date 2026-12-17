@@ -9,6 +9,7 @@ The Test Framework Extensions toolbox provides a number of custom [constraints](
 ### Constraints
 
 * `DatetimeTolerance` - allow non-exact matching of datetimes and durations.
+* `DoesNotIssueWarnings` - check that a function call avoids selected warnings.
 * `HasStringLengthLessThan` - check that string length is less than a set value.
 * `IsEqualVector` - are two vectors equal irrespective of row or column orientation.
 * `IsEquivalentText` - is text equal irrespective of `string`, `char`, or `cellstr` type.

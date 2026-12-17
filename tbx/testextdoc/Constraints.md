@@ -6,6 +6,8 @@ Custom constraints for verifying MATLAB test behavior and test data.
 
 * [`DatetimeTolerance`](DatetimeTolerance.md) - allow non-exact
   matching of datetimes and durations.
+* [`DoesNotIssueWarnings`](DoesNotIssueWarnings.md) - check that a
+  function call avoids selected warnings.
 * [`HasStringLengthLessThan`](HasStringLengthLessThan.md) - check
   that string length is less than a set value.
 * [`IsEqualVector`](IsEqualVector.md) - are two vectors equal
