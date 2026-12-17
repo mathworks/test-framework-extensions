@@ -354,10 +354,11 @@ classdef tDoesNotIssueWarnings < matlab.unittest.TestCase
             failureEvent = [];
             scenario = matlab.unittest.FunctionTestCase.fromFunction( ...
                 @verifyForbiddenWarning );
-            results = scenario.run();
-            testCase.verifyTrue( results.Failed )
-            testCase.verifyEqual( count, 1 )
-            testCase.assertNotEmpty( failureEvent )
+            [scenarioLog, results] = evalc( 'runScenario()' );
+            testCase.verifyTrue( results.Failed, scenarioLog )
+            testCase.verifyFalse( results.Incomplete, scenarioLog )
+            testCase.verifyEqual( count, 1, scenarioLog )
+            testCase.assertNotEmpty( failureEvent, scenarioLog )
             testResults = failureEvent.TestDiagnosticResults;
             frameworkResults = failureEvent.FrameworkDiagnosticResults;
             diagnostics = join( string( {testResults.DiagnosticText, ...
@@ -366,6 +367,10 @@ classdef tDoesNotIssueWarnings < matlab.unittest.TestCase
                 "Forbidden warning must be absent." ) )
             testCase.verifyTrue( contains( diagnostics, ...
                 testCase.TargetID ) )
+
+            function results = runScenario()
+                results = scenario.run();
+            end % runScenario
 
             function verifyForbiddenWarning( scenarioTestCase )
                 eventListener = listener( scenarioTestCase, ...
