@@ -1,8 +1,7 @@
 name = "Test Framework Extensions"
 
 [folders]
-path = [
-    ".",
+path = [    
     "tbx",
     "tbx/testext",
     "tbx/testext/constraints",
@@ -25,9 +24,7 @@ Test = [
     "tests/constraints/t*.m",
     "tests/fixtures/t*.m",
     "tests/plugins/t*.m",
-    "tests/testresources/failOnSpecificWarningsPlugin/scenarioTests/tMethodSetupWarning.m",
-    "tests/testresources/failOnSpecificWarningsPlugin/scenarioTests/tMethodTeardownWarning.m",
-    "tests/testresources/failOnSpecificWarningsPlugin/scenarioTests/tSharedTeardownWarning.m",
+    "tests/testresources/failOnSpecificWarningsPlugin/scenarioTests/*.m",
 ]
 
 [[package]]
